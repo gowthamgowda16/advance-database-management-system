@@ -1,0 +1,157 @@
+{% extends "base.html" %}
+
+{% block title %}Manage Loans{% endblock %}
+{% block page_title %}Loans Portfolio Management{% endblock %}
+
+{% block content %}
+<!-- Metrics -->
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1.25rem; margin-bottom: 1.5rem;">
+  <div style="background: var(--bg-surface); padding: 1.25rem; border-radius: var(--radius-lg); border: 1px solid var(--border-color); box-shadow: var(--shadow-sm);">
+    <p style="font-size: 0.8rem; font-weight: 600; text-transform: uppercase; color: var(--text-muted); margin-bottom: 0.25rem;">Total Applications</p>
+    <h3 style="font-size: 1.75rem; color: var(--navy-primary); margin: 0;">{{ summary.total_count }}</h3>
+  </div>
+  <div style="background: var(--bg-surface); padding: 1.25rem; border-radius: var(--radius-lg); border: 1px solid var(--border-color); box-shadow: var(--shadow-sm);">
+    <p style="font-size: 0.8rem; font-weight: 600; text-transform: uppercase; color: var(--text-muted); margin-bottom: 0.25rem;">Total Loan Value</p>
+    <h3 style="font-size: 1.75rem; color: var(--teal-primary); margin: 0;">₹{{ "{:,.2f}".format(summary.total_amount or 0) }}</h3>
+  </div>
+  <div style="background: var(--bg-surface); padding: 1.25rem; border-radius: var(--radius-lg); border: 1px solid var(--border-color); box-shadow: var(--shadow-sm);">
+    <p style="font-size: 0.8rem; font-weight: 600; text-transform: uppercase; color: var(--text-muted); margin-bottom: 0.25rem;">Approved / Active</p>
+    <h3 style="font-size: 1.75rem; color: var(--success); margin: 0;">{{ summary.approved_count }}</h3>
+  </div>
+  <div style="background: var(--bg-surface); padding: 1.25rem; border-radius: var(--radius-lg); border: 1px solid var(--border-color); box-shadow: var(--shadow-sm);">
+    <p style="font-size: 0.8rem; font-weight: 600; text-transform: uppercase; color: var(--text-muted); margin-bottom: 0.25rem;">Pending Approval</p>
+    <h3 style="font-size: 1.75rem; color: var(--warning); margin: 0;">{{ summary.pending_count }}</h3>
+  </div>
+</div>
+
+<div style="background: var(--bg-surface); border: 1px solid var(--border-color); border-radius: var(--radius-lg); padding: 1.5rem; box-shadow: var(--shadow-sm);">
+  <!-- Top Bar -->
+  <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; margin-bottom: 1.5rem;">
+    <div style="flex: 1; max-width: 400px;">
+      <input type="text" data-table-search="loans-table" class="form-control" placeholder="🔍 Search by Loan ID, Customer, Status...">
+    </div>
+    <div style="display: flex; gap: 0.75rem;">
+      <button type="button" class="btn btn-primary" onclick="openModal('add-loan-modal')">
+        + Register New Loan
+      </button>
+    </div>
+  </div>
+
+  <!-- Loans Table -->
+  <div style="overflow-x: auto;">
+    <table class="table" id="loans-table" style="width: 100%; border-collapse: collapse; font-size: 0.9rem;">
+      <thead>
+        <tr style="border-bottom: 2px solid var(--border-color); text-align: left; color: var(--text-muted); font-size: 0.8rem; text-transform: uppercase;">
+          <th style="padding: 0.75rem;">Loan ID</th>
+          <th style="padding: 0.75rem;">Applicant Customer</th>
+          <th style="padding: 0.75rem;">Principal Amount</th>
+          <th style="padding: 0.75rem;">Interest Rate</th>
+          <th style="padding: 0.75rem;">Status</th>
+          <th style="padding: 0.75rem;">Term Dates</th>
+          <th style="padding: 0.75rem; text-align: right;">Update Status</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for loan in loans %}
+        <tr style="border-bottom: 1px solid var(--border-color);">
+          <td style="padding: 0.75rem; font-weight: 700;">#{{ loan.loan_id }}</td>
+          <td style="padding: 0.75rem;">
+            <a href="{{ url_for('admin_customer_detail', customer_id=loan.customer_id) }}" style="color: var(--teal-primary); font-weight: 600;">
+              {{ loan.customer_name }}
+            </a>
+            <div style="font-size: 0.75rem; color: var(--text-muted);">ID: #{{ loan.customer_id }}</div>
+          </td>
+          <td style="padding: 0.75rem; font-weight: 700; color: var(--navy-primary);">
+            ₹{{ "{:,.2f}".format(loan.loan_amount) }}
+          </td>
+          <td style="padding: 0.75rem; font-weight: 600;">{{ loan.interest_rate }}% p.a.</td>
+          <td style="padding: 0.75rem;">
+            {% set s = loan.loan_status|upper %}
+            <span class="badge badge-{% if s in ['APPROVED', 'ACTIVE'] %}success{% elif s == 'PENDING' %}warning{% elif s == 'REJECTED' %}danger{% else %}secondary{% endif %}">
+              {{ s }}
+            </span>
+          </td>
+          <td style="padding: 0.75rem; color: var(--text-muted); font-size: 0.85rem;">
+            {{ loan.start_date or 'Not started' }} &rarr; {{ loan.end_date or 'Open' }}
+          </td>
+          <td style="padding: 0.75rem; text-align: right;">
+            <form method="POST" action="{{ url_for('admin_loan_status', loan_id=loan.loan_id) }}" style="display: inline-flex; gap: 0.35rem; align-items: center;">
+              <input type="hidden" name="csrf_token" value="{{ session.csrf_token }}">
+              <select name="status" class="form-control" style="padding: 0.3rem 0.5rem; font-size: 0.8rem; width: auto;">
+                <option value="PENDING" {% if s == 'PENDING' %}selected{% endif %}>PENDING</option>
+                <option value="APPROVED" {% if s in ['APPROVED', 'ACTIVE'] %}selected{% endif %}>APPROVED</option>
+                <option value="REJECTED" {% if s == 'REJECTED' %}selected{% endif %}>REJECTED</option>
+                <option value="CLOSED" {% if s == 'CLOSED' %}selected{% endif %}>CLOSED</option>
+              </select>
+              <button type="submit" class="btn btn-secondary btn-sm" style="padding: 0.3rem 0.5rem;" title="Commit status change">Set</button>
+            </form>
+          </td>
+        </tr>
+        {% else %}
+        <tr>
+          <td colspan="7" class="empty-state">No loan applications found in BANK_DB.</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Modal: Register New Loan -->
+<div class="modal-overlay" id="add-loan-modal">
+  <div class="modal-box">
+    <div class="modal-header">
+      <h3 class="modal-title">Register Loan Application</h3>
+      <button type="button" class="modal-close">&times;</button>
+    </div>
+    <form method="POST" action="{{ url_for('admin_loan_add') }}">
+      <input type="hidden" name="csrf_token" value="{{ session.csrf_token }}">
+      <div class="modal-body">
+        <div class="form-group" style="margin-bottom: 1rem;">
+          <label class="form-label">Borrower Customer *</label>
+          <select name="customer_id" class="form-control" required>
+            <option value="">-- Select Customer --</option>
+            {% for c in all_customers %}
+              <option value="{{ c.customer_id }}">{{ c.customer_name }} (ID #{{ c.customer_id }})</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="form-group" style="margin-bottom: 1rem;">
+          <label class="form-label">Principal Amount (₹) *</label>
+          <input type="number" name="loan_amount" class="form-control" placeholder="100000.00" min="1.00" step="0.01" required>
+        </div>
+
+        <div class="form-group" style="margin-bottom: 1rem;">
+          <label class="form-label">Interest Rate (% p.a.) *</label>
+          <input type="number" name="interest_rate" class="form-control" placeholder="8.50" min="0.00" max="99.99" step="0.01" required>
+        </div>
+
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 1rem;">
+          <div class="form-group">
+            <label class="form-label">Start Date</label>
+            <input type="date" name="start_date" class="form-control">
+          </div>
+          <div class="form-group">
+            <label class="form-label">End Date (Maturity)</label>
+            <input type="date" name="end_date" class="form-control">
+          </div>
+        </div>
+
+        <div class="form-group" style="margin-bottom: 1rem;">
+          <label class="form-label">Initial Status *</label>
+          <select name="loan_status" class="form-control" required>
+            <option value="PENDING">PENDING (Review Required)</option>
+            <option value="APPROVED">APPROVED (Immediate sanction)</option>
+          </select>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" onclick="closeModal('add-loan-modal')">Cancel</button>
+        <button type="submit" class="btn btn-primary">Create Loan File</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
+

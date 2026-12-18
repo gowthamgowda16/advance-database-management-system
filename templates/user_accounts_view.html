@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+
+{% block title %}My Accounts — Apex Bank{% endblock %}
+{% block page_title %}My Bank Accounts{% endblock %}
+
+{% block content %}
+<div style="background: var(--bg-surface); border: 1px solid var(--border-color); border-radius: var(--radius-lg); padding: 1.5rem; box-shadow: var(--shadow-sm);">
+  <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem;">
+    <div>
+      <h3 style="font-size: 1.3rem; color: var(--navy-primary); margin: 0;">Authorized Bank Accounts</h3>
+      <p style="font-size: 0.85rem; color: var(--text-muted); margin: 0.2rem 0 0 0;">Accounts linked directly to your customer profile</p>
+    </div>
+    <span class="badge badge-info">{{ accounts|length }} Accounts</span>
+  </div>
+
+  <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 1.5rem;">
+    {% for acc in accounts %}
+    <div style="border: 1px solid var(--border-color); border-radius: var(--radius-md); padding: 1.5rem; background: var(--bg-surface); box-shadow: var(--shadow-sm); position: relative;">
+      <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 1rem;">
+        <div>
+          <span class="badge badge-info" style="margin-bottom: 0.35rem;">{{ acc.account_type }} Account</span>
+          <h4 style="font-size: 1.35rem; color: var(--navy-primary); margin: 0;">Account #{{ acc.account_id }}</h4>
+        </div>
+        <span class="badge badge-{% if acc.status|upper == 'ACTIVE' %}success{% elif acc.status|upper == 'INACTIVE' %}warning{% else %}danger{% endif %}">
+          {{ acc.status }}
+        </span>
+      </div>
+
+      <div style="background: var(--bg-surface-alt); padding: 1rem; border-radius: var(--radius-sm); margin-bottom: 1rem;">
+        <span style="font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase; font-weight: 600;">Available Balance</span>
+        <h2 style="font-size: 1.75rem; color: var(--teal-dark); margin: 0.2rem 0 0 0;">₹{{ "{:,.2f}".format(acc.balance) }}</h2>
+      </div>
+
+      <div style="font-size: 0.85rem; display: flex; flex-direction: column; gap: 0.4rem; color: var(--text-muted); margin-bottom: 1rem;">
+        <div>Branch: <strong style="color: var(--navy-primary);">{{ acc.branch_name }}</strong> ({{ acc.branch_city }})</div>
+        <div>Opened On: <span>{{ acc.open_date }}</span></div>
+      </div>
+
+      <div style="border-top: 1px solid var(--border-color); padding-top: 1rem;">
+        <a href="{{ url_for('user_transactions', account_id=acc.account_id) }}" class="btn btn-secondary btn-sm" style="width: 100%; text-align: center;">
+          View Account Ledger &rarr;
+        </a>
+      </div>
+    </div>
+    {% else %}
+    <div class="empty-state" style="grid-column: 1 / -1;">
+      <div class="empty-state-icon">💳</div>
+      <h3>No Bank Accounts Linked</h3>
+      <p>Please contact your nearest bank branch to open a new savings or current account.</p>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}
+

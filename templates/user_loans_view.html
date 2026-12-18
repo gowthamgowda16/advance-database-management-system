@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+
+{% block title %}My Loans — Apex Bank{% endblock %}
+{% block page_title %}My Loan Agreements{% endblock %}
+
+{% block content %}
+<div style="background: var(--bg-surface); border: 1px solid var(--border-color); border-radius: var(--radius-lg); padding: 1.5rem; box-shadow: var(--shadow-sm);">
+  <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem;">
+    <div>
+      <h3 style="font-size: 1.3rem; color: var(--navy-primary); margin: 0;">Authorized Loan Agreements</h3>
+      <p style="font-size: 0.85rem; color: var(--text-muted); margin: 0.2rem 0 0 0;">Active and historical loan records tied to your customer ID</p>
+    </div>
+    <span class="badge badge-info">{{ loans|length }} Loans</span>
+  </div>
+
+  <div style="overflow-x: auto;">
+    <table class="table" style="width: 100%; border-collapse: collapse; font-size: 0.9rem;">
+      <thead>
+        <tr style="border-bottom: 2px solid var(--border-color); text-align: left; color: var(--text-muted); font-size: 0.8rem; text-transform: uppercase;">
+          <th style="padding: 0.75rem;">Loan ID</th>
+          <th style="padding: 0.75rem;">Principal Amount</th>
+          <th style="padding: 0.75rem;">Interest Rate</th>
+          <th style="padding: 0.75rem;">Current Status</th>
+          <th style="padding: 0.75rem;">Commencement Date</th>
+          <th style="padding: 0.75rem;">Maturity Date</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for loan in loans %}
+        <tr style="border-bottom: 1px solid var(--border-color);">
+          <td style="padding: 0.75rem; font-weight: 700;">#{{ loan.loan_id }}</td>
+          <td style="padding: 0.75rem; font-weight: 700; color: var(--navy-primary); font-size: 1rem;">
+            ₹{{ "{:,.2f}".format(loan.loan_amount) }}
+          </td>
+          <td style="padding: 0.75rem; font-weight: 600;">{{ loan.interest_rate }}% p.a.</td>
+          <td style="padding: 0.75rem;">
+            {% set s = loan.loan_status|upper %}
+            <span class="badge badge-{% if s in ['APPROVED', 'ACTIVE'] %}success{% elif s == 'PENDING' %}warning{% elif s == 'REJECTED' %}danger{% else %}secondary{% endif %}">
+              {{ s }}
+            </span>
+          </td>
+          <td style="padding: 0.75rem; color: var(--text-muted);">{{ loan.start_date or '—' }}</td>
+          <td style="padding: 0.75rem; color: var(--text-muted);">{{ loan.end_date or 'Active / Open' }}</td>
+        </tr>
+        {% else %}
+        <tr>
+          <td colspan="6" class="empty-state">
+            <div class="empty-state-icon">📝</div>
+            <h3>No Loan Agreements</h3>
+            <p>You currently do not have any active loan accounts with Apex Bank.</p>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
+

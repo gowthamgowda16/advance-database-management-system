@@ -1,0 +1,177 @@
+{% extends "base.html" %}
+
+{% block title %}Manage Branches{% endblock %}
+{% block page_title %}Branch Network Management{% endblock %}
+
+{% block content %}
+<div style="background: var(--bg-surface); border: 1px solid var(--border-color); border-radius: var(--radius-lg); padding: 1.5rem; box-shadow: var(--shadow-sm);">
+  <!-- Top Bar -->
+  <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; margin-bottom: 1.5rem;">
+    <div style="flex: 1; max-width: 400px;">
+      <input type="text" data-table-search="branches-table" class="form-control" placeholder="🔍 Search branches by name, city, ID...">
+    </div>
+    <div style="display: flex; gap: 0.75rem;">
+      <button type="button" class="btn btn-primary" onclick="openModal('add-branch-modal')">
+        + Add New Branch
+      </button>
+    </div>
+  </div>
+
+  <!-- Branches Table -->
+  <div style="overflow-x: auto;">
+    <table class="table" id="branches-table" style="width: 100%; border-collapse: collapse; font-size: 0.9rem;">
+      <thead>
+        <tr style="border-bottom: 2px solid var(--border-color); text-align: left; color: var(--text-muted); font-size: 0.8rem; text-transform: uppercase;">
+          <th style="padding: 0.75rem;">ID</th>
+          <th style="padding: 0.75rem;">Branch Name</th>
+          <th style="padding: 0.75rem;">City</th>
+          <th style="padding: 0.75rem;">Location</th>
+          <th style="padding: 0.75rem;">Phone</th>
+          <th style="padding: 0.75rem;">Accounts</th>
+          <th style="padding: 0.75rem;">Employees</th>
+          <th style="padding: 0.75rem; text-align: right;">Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for b in branches %}
+        <tr style="border-bottom: 1px solid var(--border-color);">
+          <td style="padding: 0.75rem; font-weight: 700;">#{{ b.branch_id }}</td>
+          <td style="padding: 0.75rem; font-weight: 600; color: var(--navy-primary);">{{ b.branch_name }}</td>
+          <td style="padding: 0.75rem;">{{ b.city }}</td>
+          <td style="padding: 0.75rem; color: var(--text-muted);">{{ b.location or '—' }}</td>
+          <td style="padding: 0.75rem; color: var(--text-muted);">{{ b.phone or '—' }}</td>
+          <td style="padding: 0.75rem;">
+            <span class="badge badge-info">{{ b.account_count or 0 }} Accounts</span>
+          </td>
+          <td style="padding: 0.75rem;">
+            <span class="badge badge-secondary">{{ b.employee_count or 0 }} Staff</span>
+          </td>
+          <td style="padding: 0.75rem; text-align: right; white-space: nowrap;">
+            <button type="button" class="btn btn-secondary btn-sm"
+                    data-id="{{ b.branch_id }}"
+                    data-name="{{ b.branch_name | default('', true) | e }}"
+                    data-city="{{ b.city | default('', true) | e }}"
+                    data-location="{{ b.location | default('', true) | e }}"
+                    data-phone="{{ b.phone | default('', true) | e }}"
+                    onclick="openEditBranchModal(this)">
+              Edit Branch
+            </button>
+          </td>
+        </tr>
+        {% else %}
+        <tr>
+          <td colspan="8" class="empty-state">No branch records found in BANK_DB.</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Modal: Add Branch -->
+<div class="modal-overlay" id="add-branch-modal">
+  <div class="modal-box">
+    <div class="modal-header">
+      <h3 class="modal-title">Establish New Branch</h3>
+      <button type="button" class="modal-close">&times;</button>
+    </div>
+    <form method="POST" action="{{ url_for('admin_branch_add') }}">
+      <input type="hidden" name="csrf_token" value="{{ session.csrf_token }}">
+      <div class="modal-body">
+        <div class="form-group" style="margin-bottom: 1rem;">
+          <label class="form-label">Branch Name * (Unique)</label>
+          <input type="text" name="branch_name" class="form-control" placeholder="e.g. Metro Square Branch" required maxlength="50">
+        </div>
+        <div class="form-group" style="margin-bottom: 1rem;">
+          <label class="form-label">City *</label>
+          <input type="text" name="city" class="form-control" placeholder="e.g. Bengaluru" required maxlength="50">
+        </div>
+        <div class="form-group" style="margin-bottom: 1rem;">
+          <label class="form-label">Location / Landmark</label>
+          <input type="text" name="location" class="form-control" placeholder="e.g. MG Road, Near Metro" maxlength="100">
+        </div>
+        <div class="form-group" style="margin-bottom: 1rem;">
+          <label class="form-label">Contact Phone</label>
+          <input type="tel" name="phone" class="form-control" placeholder="Landline or mobile" maxlength="15">
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" onclick="closeModal('add-branch-modal')">Cancel</button>
+        <button type="submit" class="btn btn-primary">Create Branch</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Modal: Edit Branch -->
+<div class="modal-overlay" id="edit-branch-modal">
+  <div class="modal-box">
+    <div class="modal-header">
+      <h3 class="modal-title">Edit Branch Details</h3>
+      <button type="button" class="modal-close">&times;</button>
+    </div>
+    <form method="POST" id="edit-branch-form" action="">
+      <input type="hidden" name="csrf_token" value="{{ session.csrf_token }}">
+      <div class="modal-body">
+        <div class="form-group" style="margin-bottom: 1rem;">
+          <label class="form-label">Branch ID</label>
+          <input type="text" id="edit-branch-id-disp" class="form-control" readonly disabled>
+        </div>
+        <div class="form-group" style="margin-bottom: 1rem;">
+          <label class="form-label">Branch Name *</label>
+          <input type="text" id="edit-branch-name" name="branch_name" class="form-control" required maxlength="50">
+        </div>
+        <div class="form-group" style="margin-bottom: 1rem;">
+          <label class="form-label">City *</label>
+          <input type="text" id="edit-branch-city" name="city" class="form-control" required maxlength="50">
+        </div>
+        <div class="form-group" style="margin-bottom: 1rem;">
+          <label class="form-label">Location</label>
+          <input type="text" id="edit-branch-location" name="location" class="form-control" maxlength="100">
+        </div>
+        <div class="form-group" style="margin-bottom: 1rem;">
+          <label class="form-label">Phone</label>
+          <input type="tel" id="edit-branch-phone" name="phone" class="form-control" maxlength="15">
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" onclick="closeModal('edit-branch-modal')">Cancel</button>
+        <button type="submit" class="btn btn-primary">Update Branch</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function openEditBranchModal(btn) {
+  if (!btn) return;
+  let id, name, city, location, phone;
+  if (btn.getAttribute) {
+    id = btn.getAttribute('data-id');
+    name = btn.getAttribute('data-name') || '';
+    city = btn.getAttribute('data-city') || '';
+    location = btn.getAttribute('data-location') || '';
+    phone = btn.getAttribute('data-phone') || '';
+  } else {
+    id = btn.branch_id;
+    name = btn.branch_name || '';
+    city = btn.city || '';
+    location = btn.location || '';
+    phone = btn.phone || '';
+  }
+
+  document.getElementById('edit-branch-id-disp').value = '#' + id;
+  document.getElementById('edit-branch-name').value = name;
+  document.getElementById('edit-branch-city').value = city;
+  document.getElementById('edit-branch-location').value = location;
+  document.getElementById('edit-branch-phone').value = phone;
+
+  const form = document.getElementById('edit-branch-form');
+  form.action = `/admin/branches/edit/${id}`;
+  openModal('edit-branch-modal');
+}
+</script>
+{% endblock %}
+

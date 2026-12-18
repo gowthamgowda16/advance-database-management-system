@@ -1,0 +1,100 @@
+{% extends "base.html" %}
+
+{% block title %}Customer Registration — Apex Bank{% endblock %}
+
+{% block auth_card_width %}600px{% endblock %}
+
+{% block auth_content %}
+<div class="auth-card" style="background: var(--bg-surface); border: 1px solid var(--border-color); border-radius: var(--radius-lg); box-shadow: var(--shadow-xl); padding: 2.25rem;">
+  <div class="auth-header" style="text-align: center; margin-bottom: 1.5rem;">
+    <div class="brand-icon" style="margin: 0 auto 0.75rem auto; width: 48px; height: 48px; font-size: 1.5rem;">🏛</div>
+    <h2 style="font-size: 1.6rem; color: var(--navy-primary); margin-bottom: 0.25rem;">New Customer Registration</h2>
+    <p style="font-size: 0.875rem; color: var(--text-muted);">Open your secure online banking account with Apex Bank</p>
+  </div>
+
+  <form method="POST" action="{{ url_for('register') }}" id="register-form">
+    <input type="hidden" name="csrf_token" value="{{ session.csrf_token }}">
+
+    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+      <!-- Full Name -->
+      <div class="form-group" style="margin-bottom: 1rem;">
+        <label for="customer_name" class="form-label">Full Name *</label>
+        <input type="text" id="customer_name" name="customer_name" class="form-control" placeholder="e.g. Rahul Sharma" value="{{ form_data.customer_name or '' }}" required maxlength="40">
+      </div>
+
+      <!-- Username -->
+      <div class="form-group" style="margin-bottom: 1rem;">
+        <label for="username" class="form-label">Desired Username *</label>
+        <input type="text" id="username" name="username" class="form-control" placeholder="Letters and numbers" value="{{ form_data.username or '' }}" required minlength="3" maxlength="50" autocomplete="username">
+      </div>
+    </div>
+
+    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+      <!-- Email Address -->
+      <div class="form-group" style="margin-bottom: 1rem;">
+        <label for="email" class="form-label">Email Address *</label>
+        <input type="email" id="email" name="email" class="form-control" placeholder="name@example.com" value="{{ form_data.email or '' }}" required maxlength="100" autocomplete="email">
+      </div>
+
+      <!-- Phone Number -->
+      <div class="form-group" style="margin-bottom: 1rem;">
+        <label for="phone" class="form-label">Phone Number *</label>
+        <input type="tel" id="phone" name="phone" class="form-control" placeholder="10-digit mobile number" value="{{ form_data.phone or '' }}" required pattern="[0-9]{10}" title="10-digit mobile number" maxlength="15">
+      </div>
+    </div>
+
+    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+      <!-- Password -->
+      <div class="form-group" style="margin-bottom: 1rem;">
+        <label for="password" class="form-label">Password * (Min 8 characters)</label>
+        <div class="input-group-with-btn">
+          <input type="password" id="password" name="password" class="form-control" placeholder="••••••••••••" required minlength="8" autocomplete="new-password">
+          <button type="button" class="toggle-password-btn" data-target="password" title="Show password">👁️</button>
+        </div>
+      </div>
+
+      <!-- Confirm Password -->
+      <div class="form-group" style="margin-bottom: 1rem;">
+        <label for="confirm_password" class="form-label">Confirm Password *</label>
+        <div class="input-group-with-btn">
+          <input type="password" id="confirm_password" name="confirm_password" class="form-control" placeholder="••••••••••••" required minlength="8" autocomplete="new-password">
+          <button type="button" class="toggle-password-btn" data-target="confirm_password" title="Show password">👁️</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Address -->
+    <div class="form-group" style="margin-bottom: 1rem;">
+      <label for="address" class="form-label">Residential Address</label>
+      <input type="text" id="address" name="address" class="form-control" placeholder="Street, City, Postal Code" value="{{ form_data.address or '' }}" maxlength="150">
+    </div>
+
+    <!-- Date of Birth -->
+    <div class="form-group" style="margin-bottom: 1.25rem;">
+      <label for="date_of_birth" class="form-label">Date of Birth</label>
+      <input type="date" id="date_of_birth" name="date_of_birth" class="form-control" value="{{ form_data.date_of_birth or '' }}">
+    </div>
+
+    <!-- Terms and Conditions Checkbox -->
+    <div class="form-group" style="margin-bottom: 1.5rem;">
+      <label style="display: flex; align-items: flex-start; gap: 0.6rem; font-size: 0.85rem; color: var(--text-muted); cursor: pointer;">
+        <input type="checkbox" name="agree_terms" value="1" required style="accent-color: var(--teal-primary); margin-top: 0.2rem;">
+        <span>I certify that all details provided are accurate and agree to the Bank's Terms of Service and Privacy Policy.</span>
+      </label>
+    </div>
+
+    <!-- Submit Button -->
+    <button type="submit" class="btn btn-primary" style="width: 100%; padding: 0.8rem; font-size: 1rem; font-weight: 600;">
+      Complete Registration &rarr;
+    </button>
+  </form>
+
+  <div style="text-align: center; margin-top: 1.5rem; font-size: 0.875rem; color: var(--text-muted);">
+    Already an account holder? 
+    <a href="{{ url_for('login') }}" style="color: var(--teal-primary); font-weight: 600; text-decoration: underline;">
+      Sign in to your account
+    </a>
+  </div>
+</div>
+{% endblock %}
+

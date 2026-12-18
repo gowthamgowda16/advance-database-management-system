@@ -1,0 +1,223 @@
+{% extends "base.html" %}
+
+{% block title %}Manage Employees{% endblock %}
+{% block page_title %}Staff & Employee Management{% endblock %}
+
+{% block content %}
+<div style="background: var(--bg-surface); border: 1px solid var(--border-color); border-radius: var(--radius-lg); padding: 1.5rem; box-shadow: var(--shadow-sm);">
+  <!-- Top Bar -->
+  <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; margin-bottom: 1.5rem;">
+    <div style="flex: 1; max-width: 400px;">
+      <input type="text" data-table-search="employees-table" class="form-control" placeholder="🔍 Search employees by name, designation, branch...">
+    </div>
+    <div style="display: flex; gap: 0.75rem;">
+      <button type="button" class="btn btn-primary" onclick="openModal('add-employee-modal')">
+        + Add New Employee
+      </button>
+    </div>
+  </div>
+
+  <!-- Employees Table -->
+  <div style="overflow-x: auto;">
+    <table class="table" id="employees-table" style="width: 100%; border-collapse: collapse; font-size: 0.9rem;">
+      <thead>
+        <tr style="border-bottom: 2px solid var(--border-color); text-align: left; color: var(--text-muted); font-size: 0.8rem; text-transform: uppercase;">
+          <th style="padding: 0.75rem;">ID</th>
+          <th style="padding: 0.75rem;">Employee Name</th>
+          <th style="padding: 0.75rem;">Designation</th>
+          <th style="padding: 0.75rem;">Assigned Branch</th>
+          <th style="padding: 0.75rem;">Monthly Salary</th>
+          <th style="padding: 0.75rem;">Contact Email</th>
+          <th style="padding: 0.75rem;">Phone</th>
+          <th style="padding: 0.75rem; text-align: right;">Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for emp in employees %}
+        <tr style="border-bottom: 1px solid var(--border-color);">
+          <td style="padding: 0.75rem; font-weight: 700;">#{{ emp.employee_id }}</td>
+          <td style="padding: 0.75rem; font-weight: 600; color: var(--navy-primary);">{{ emp.name }}</td>
+          <td style="padding: 0.75rem;">
+            <span class="badge badge-info">{{ emp.designation or 'Staff' }}</span>
+          </td>
+          <td style="padding: 0.75rem;">
+            {{ emp.branch_name }} <small style="color: var(--text-muted);">({{ emp.branch_city }})</small>
+          </td>
+          <td style="padding: 0.75rem; font-weight: 600; color: var(--teal-dark);">
+            ₹{{ "{:,.2f}".format(emp.salary or 0) }}
+          </td>
+          <td style="padding: 0.75rem; color: var(--text-muted);">{{ emp.email or '—' }}</td>
+          <td style="padding: 0.75rem; color: var(--text-muted);">{{ emp.phone or '—' }}</td>
+          <td style="padding: 0.75rem; text-align: right; white-space: nowrap;">
+            <button type="button" class="btn btn-secondary btn-sm"
+                    data-id="{{ emp.employee_id }}"
+                    data-name="{{ emp.name | default('', true) | e }}"
+                    data-branch="{{ emp.branch_id }}"
+                    data-designation="{{ emp.designation | default('', true) | e }}"
+                    data-salary="{{ emp.salary or 0 }}"
+                    data-email="{{ emp.email | default('', true) | e }}"
+                    data-phone="{{ emp.phone | default('', true) | e }}"
+                    onclick="openEditEmployeeModal(this)">
+              Edit
+            </button>
+          </td>
+        </tr>
+        {% else %}
+        <tr>
+          <td colspan="8" class="empty-state">No employee records found in BANK_DB.</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Modal: Add Employee -->
+<div class="modal-overlay" id="add-employee-modal">
+  <div class="modal-box">
+    <div class="modal-header">
+      <h3 class="modal-title">Add New Bank Employee</h3>
+      <button type="button" class="modal-close">&times;</button>
+    </div>
+    <form method="POST" action="{{ url_for('admin_employee_add') }}">
+      <input type="hidden" name="csrf_token" value="{{ session.csrf_token }}">
+      <div class="modal-body">
+        <div class="form-group" style="margin-bottom: 1rem;">
+          <label class="form-label">Employee Full Name *</label>
+          <input type="text" name="name" class="form-control" placeholder="e.g. Ramesh Kumar" required maxlength="50">
+        </div>
+
+        <div class="form-group" style="margin-bottom: 1rem;">
+          <label class="form-label">Assigned Branch *</label>
+          <select name="branch_id" class="form-control" required>
+            <option value="">-- Choose Branch --</option>
+            {% for b in all_branches %}
+              <option value="{{ b.branch_id }}">{{ b.branch_name }} ({{ b.city }})</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="form-group" style="margin-bottom: 1rem;">
+          <label class="form-label">Designation / Role *</label>
+          <input type="text" name="designation" class="form-control" placeholder="e.g. Branch Manager, Cashier, Loan Officer" required maxlength="40">
+        </div>
+
+        <div class="form-group" style="margin-bottom: 1rem;">
+          <label class="form-label">Monthly Salary (₹) *</label>
+          <input type="number" name="salary" class="form-control" placeholder="45000.00" min="0" step="0.01" required>
+        </div>
+
+        <div class="form-group" style="margin-bottom: 1rem;">
+          <label class="form-label">Official Email Address</label>
+          <input type="email" name="email" class="form-control" placeholder="employee@bank.com" maxlength="100">
+        </div>
+
+        <div class="form-group" style="margin-bottom: 1rem;">
+          <label class="form-label">Contact Phone</label>
+          <input type="tel" name="phone" class="form-control" placeholder="Mobile number" maxlength="15">
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" onclick="closeModal('add-employee-modal')">Cancel</button>
+        <button type="submit" class="btn btn-primary">Save Employee</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Modal: Edit Employee -->
+<div class="modal-overlay" id="edit-employee-modal">
+  <div class="modal-box">
+    <div class="modal-header">
+      <h3 class="modal-title">Edit Employee Information</h3>
+      <button type="button" class="modal-close">&times;</button>
+    </div>
+    <form method="POST" id="edit-employee-form" action="">
+      <input type="hidden" name="csrf_token" value="{{ session.csrf_token }}">
+      <div class="modal-body">
+        <div class="form-group" style="margin-bottom: 1rem;">
+          <label class="form-label">Employee ID</label>
+          <input type="text" id="edit-emp-id-disp" class="form-control" readonly disabled>
+        </div>
+
+        <div class="form-group" style="margin-bottom: 1rem;">
+          <label class="form-label">Full Name *</label>
+          <input type="text" id="edit-emp-name" name="name" class="form-control" required maxlength="50">
+        </div>
+
+        <div class="form-group" style="margin-bottom: 1rem;">
+          <label class="form-label">Assigned Branch *</label>
+          <select id="edit-emp-branch" name="branch_id" class="form-control" required>
+            {% for b in all_branches %}
+              <option value="{{ b.branch_id }}">{{ b.branch_name }} ({{ b.city }})</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="form-group" style="margin-bottom: 1rem;">
+          <label class="form-label">Designation *</label>
+          <input type="text" id="edit-emp-designation" name="designation" class="form-control" required maxlength="40">
+        </div>
+
+        <div class="form-group" style="margin-bottom: 1rem;">
+          <label class="form-label">Salary (₹) *</label>
+          <input type="number" id="edit-emp-salary" name="salary" class="form-control" min="0" step="0.01" required>
+        </div>
+
+        <div class="form-group" style="margin-bottom: 1rem;">
+          <label class="form-label">Email</label>
+          <input type="email" id="edit-emp-email" name="email" class="form-control" maxlength="100">
+        </div>
+
+        <div class="form-group" style="margin-bottom: 1rem;">
+          <label class="form-label">Phone</label>
+          <input type="tel" id="edit-emp-phone" name="phone" class="form-control" maxlength="15">
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" onclick="closeModal('edit-employee-modal')">Cancel</button>
+        <button type="submit" class="btn btn-primary">Update Employee</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function openEditEmployeeModal(btn) {
+  if (!btn) return;
+  let id, name, branch, designation, salary, email, phone;
+  if (btn.getAttribute) {
+    id = btn.getAttribute('data-id');
+    name = btn.getAttribute('data-name') || '';
+    branch = btn.getAttribute('data-branch') || '';
+    designation = btn.getAttribute('data-designation') || '';
+    salary = btn.getAttribute('data-salary') || '0';
+    email = btn.getAttribute('data-email') || '';
+    phone = btn.getAttribute('data-phone') || '';
+  } else {
+    id = btn.employee_id;
+    name = btn.name || '';
+    branch = btn.branch_id || '';
+    designation = btn.designation || '';
+    salary = btn.salary || '0';
+    email = btn.email || '';
+    phone = btn.phone || '';
+  }
+
+  document.getElementById('edit-emp-id-disp').value = '#' + id;
+  document.getElementById('edit-emp-name').value = name;
+  document.getElementById('edit-emp-branch').value = branch;
+  document.getElementById('edit-emp-designation').value = designation;
+  document.getElementById('edit-emp-salary').value = salary;
+  document.getElementById('edit-emp-email').value = email;
+  document.getElementById('edit-emp-phone').value = phone;
+
+  const form = document.getElementById('edit-employee-form');
+  form.action = `/admin/employees/edit/${id}`;
+  openModal('edit-employee-modal');
+}
+</script>
+{% endblock %}
+

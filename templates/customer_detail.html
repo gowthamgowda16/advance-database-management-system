@@ -1,0 +1,221 @@
+{% extends "base.html" %}
+
+{% block title %}Customer #{{ customer.customer_id }} — {{ customer.customer_name }}{% endblock %}
+{% block page_title %}Customer Profile & Portfolio{% endblock %}
+
+{% block content %}
+<div style="margin-bottom: 1.25rem;">
+  <a href="{{ url_for('admin_customers') }}" class="btn btn-secondary btn-sm">&larr; Back to Customers</a>
+</div>
+
+<!-- Customer Profile Overview Card -->
+<div style="display: grid; grid-template-columns: 1fr 2fr; gap: 1.5rem; margin-bottom: 1.75rem;">
+  <div style="background: var(--bg-surface); border: 1px solid var(--border-color); border-radius: var(--radius-lg); padding: 1.5rem; box-shadow: var(--shadow-sm);">
+    <div style="text-align: center; margin-bottom: 1.25rem;">
+      <div style="width: 64px; height: 64px; border-radius: 50%; background: var(--teal-light); color: var(--teal-dark); font-size: 1.75rem; font-weight: 700; display: flex; align-items: center; justify-content: center; margin: 0 auto 0.75rem auto;">
+        {{ customer.customer_name[0].upper() }}
+      </div>
+      <h3 style="font-size: 1.3rem; color: var(--navy-primary); margin-bottom: 0.2rem;">{{ customer.customer_name }}</h3>
+      <span class="badge badge-info">Customer ID: #{{ customer.customer_id }}</span>
+    </div>
+
+    <div style="font-size: 0.875rem; display: flex; flex-direction: column; gap: 0.6rem; border-top: 1px solid var(--border-color); padding-top: 1rem;">
+      <div>
+        <strong style="color: var(--text-muted); display: block; font-size: 0.75rem;">EMAIL ADDRESS</strong>
+        <span>{{ customer.email or 'Not provided' }}</span>
+      </div>
+      <div>
+        <strong style="color: var(--text-muted); display: block; font-size: 0.75rem;">PHONE NUMBER</strong>
+        <span>{{ customer.phone or 'Not provided' }}</span>
+      </div>
+      <div>
+        <strong style="color: var(--text-muted); display: block; font-size: 0.75rem;">RESIDENTIAL ADDRESS</strong>
+        <span>{{ customer.address or 'Not provided' }}</span>
+      </div>
+      <div>
+        <strong style="color: var(--text-muted); display: block; font-size: 0.75rem;">DATE OF BIRTH</strong>
+        <span>{{ customer.date_of_birth or 'Not provided' }}</span>
+      </div>
+      <div>
+        <strong style="color: var(--text-muted); display: block; font-size: 0.75rem;">PORTAL AUTHENTICATION</strong>
+        {% if auth_account %}
+          <span class="badge badge-success">Username: {{ auth_account.username }} ({{ 'Active' if auth_account.is_active else 'Disabled' }})</span>
+        {% else %}
+          <span class="badge badge-warning">No Portal Login Linked</span>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <!-- Summary of Linked Accounts and Balances -->
+  <div style="background: var(--bg-surface); border: 1px solid var(--border-color); border-radius: var(--radius-lg); padding: 1.5rem; box-shadow: var(--shadow-sm);">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.25rem;">
+      <h4 style="font-size: 1.15rem; color: var(--navy-primary); margin: 0;">Linked Bank Accounts</h4>
+      <button type="button" class="btn btn-primary btn-sm" onclick="openModal('open-account-modal')">+ Open Account</button>
+    </div>
+
+    <div style="overflow-x: auto;">
+      <table class="table" style="width: 100%; border-collapse: collapse; font-size: 0.9rem;">
+        <thead>
+          <tr style="border-bottom: 2px solid var(--border-color); text-align: left; color: var(--text-muted); font-size: 0.8rem; text-transform: uppercase;">
+            <th style="padding: 0.6rem;">Account #</th>
+            <th style="padding: 0.6rem;">Type</th>
+            <th style="padding: 0.6rem;">Branch</th>
+            <th style="padding: 0.6rem;">Balance</th>
+            <th style="padding: 0.6rem;">Status</th>
+            <th style="padding: 0.6rem; text-align: right;">Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for acc in accounts %}
+          <tr style="border-bottom: 1px solid var(--border-color);">
+            <td style="padding: 0.6rem; font-weight: 600;">#{{ acc.account_id }}</td>
+            <td style="padding: 0.6rem;">{{ acc.account_type }}</td>
+            <td style="padding: 0.6rem;">{{ acc.branch_name }} ({{ acc.branch_city }})</td>
+            <td style="padding: 0.6rem; font-weight: 700; color: var(--teal-dark);">₹{{ "{:,.2f}".format(acc.balance) }}</td>
+            <td style="padding: 0.6rem;">
+              <span class="badge badge-{% if acc.status|upper == 'ACTIVE' %}success{% elif acc.status|upper == 'INACTIVE' %}warning{% else %}danger{% endif %}">
+                {{ acc.status }}
+              </span>
+            </td>
+            <td style="padding: 0.6rem; text-align: right;">
+              <a href="{{ url_for('admin_account_detail', account_id=acc.account_id) }}" class="btn btn-secondary btn-sm">Inspect</a>
+            </td>
+          </tr>
+          {% else %}
+          <tr>
+            <td colspan="6" class="empty-state">No bank accounts linked to this customer.</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Linked Loans -->
+    <div style="margin-top: 2rem;">
+      <h4 style="font-size: 1.15rem; color: var(--navy-primary); margin-bottom: 1rem;">Linked Loans</h4>
+      <div style="overflow-x: auto;">
+        <table class="table" style="width: 100%; border-collapse: collapse; font-size: 0.9rem;">
+          <thead>
+            <tr style="border-bottom: 2px solid var(--border-color); text-align: left; color: var(--text-muted); font-size: 0.8rem; text-transform: uppercase;">
+              <th style="padding: 0.6rem;">Loan ID</th>
+              <th style="padding: 0.6rem;">Amount</th>
+              <th style="padding: 0.6rem;">Interest Rate</th>
+              <th style="padding: 0.6rem;">Status</th>
+              <th style="padding: 0.6rem;">Start / End Date</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for loan in loans %}
+            <tr style="border-bottom: 1px solid var(--border-color);">
+              <td style="padding: 0.6rem; font-weight: 600;">#{{ loan.loan_id }}</td>
+              <td style="padding: 0.6rem; font-weight: 700;">₹{{ "{:,.2f}".format(loan.loan_amount) }}</td>
+              <td style="padding: 0.6rem;">{{ loan.interest_rate }}%</td>
+              <td style="padding: 0.6rem;">
+                <span class="badge badge-{% if loan.loan_status|upper in ['ACTIVE', 'APPROVED'] %}success{% elif loan.loan_status|upper == 'PENDING' %}warning{% else %}secondary{% endif %}">
+                  {{ loan.loan_status }}
+                </span>
+              </td>
+              <td style="padding: 0.6rem; color: var(--text-muted); font-size: 0.85rem;">
+                {{ loan.start_date or '—' }} to {{ loan.end_date or 'Present' }}
+              </td>
+            </tr>
+            {% else %}
+            <tr>
+              <td colspan="5" class="empty-state">No loans taken by this customer.</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Customer's Transaction History -->
+<div style="background: var(--bg-surface); border: 1px solid var(--border-color); border-radius: var(--radius-lg); padding: 1.5rem; box-shadow: var(--shadow-sm);">
+  <h4 style="font-size: 1.15rem; color: var(--navy-primary); margin-bottom: 1.25rem;">Transaction History Across All Accounts</h4>
+  <div style="overflow-x: auto;">
+    <table class="table" style="width: 100%; border-collapse: collapse; font-size: 0.9rem;">
+      <thead>
+        <tr style="border-bottom: 2px solid var(--border-color); text-align: left; color: var(--text-muted); font-size: 0.8rem; text-transform: uppercase;">
+          <th style="padding: 0.75rem;">Txn ID</th>
+          <th style="padding: 0.75rem;">Account #</th>
+          <th style="padding: 0.75rem;">Type</th>
+          <th style="padding: 0.75rem;">Amount</th>
+          <th style="padding: 0.75rem;">Timestamp</th>
+          <th style="padding: 0.75rem;">Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for txn in transactions %}
+        <tr style="border-bottom: 1px solid var(--border-color);">
+          <td style="padding: 0.75rem; font-weight: 600;">#{{ txn.transaction_id }}</td>
+          <td style="padding: 0.75rem;">Account #{{ txn.account_id }}</td>
+          <td style="padding: 0.75rem;">
+            {% if txn.transaction_type|lower == 'deposit' %}
+              <span class="badge badge-success">+ DEPOSIT</span>
+            {% else %}
+              <span class="badge badge-danger">- WITHDRAWAL</span>
+            {% endif %}
+          </td>
+          <td style="padding: 0.75rem; font-weight: 700; color: {% if txn.transaction_type|lower == 'deposit' %}var(--success){% else %}var(--danger){% endif %};">
+            ₹{{ "{:,.2f}".format(txn.amount) }}
+          </td>
+          <td style="padding: 0.75rem; color: var(--text-muted); font-size: 0.85rem;">{{ txn.transaction_date }}</td>
+          <td style="padding: 0.75rem; color: var(--text-muted);">{{ txn.description or '—' }}</td>
+        </tr>
+        {% else %}
+        <tr>
+          <td colspan="6" class="empty-state">No transaction records found for this customer.</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Modal: Open New Account for this customer -->
+<div class="modal-overlay" id="open-account-modal">
+  <div class="modal-box">
+    <div class="modal-header">
+      <h3 class="modal-title">Open New Bank Account</h3>
+      <button type="button" class="modal-close">&times;</button>
+    </div>
+    <form method="POST" action="{{ url_for('admin_account_open') }}">
+      <input type="hidden" name="csrf_token" value="{{ session.csrf_token }}">
+      <input type="hidden" name="customer_id" value="{{ customer.customer_id }}">
+      <div class="modal-body">
+        <div class="form-group" style="margin-bottom: 1rem;">
+          <label class="form-label">Customer</label>
+          <input type="text" class="form-control" value="{{ customer.customer_name }} (#{{ customer.customer_id }})" readonly disabled>
+        </div>
+        <div class="form-group" style="margin-bottom: 1rem;">
+          <label class="form-label">Branch *</label>
+          <select name="branch_id" class="form-control" required>
+            {% for b in all_branches %}
+              <option value="{{ b.branch_id }}">{{ b.branch_name }} — {{ b.city }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-group" style="margin-bottom: 1rem;">
+          <label class="form-label">Account Type *</label>
+          <select name="account_type" class="form-control" required>
+            <option value="Savings">Savings Account</option>
+            <option value="Current">Current Account</option>
+          </select>
+        </div>
+        <div class="form-group" style="margin-bottom: 1rem;">
+          <label class="form-label">Initial Opening Deposit (₹)</label>
+          <input type="number" name="initial_deposit" class="form-control" value="1000.00" min="0" step="0.01" required>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" onclick="closeModal('open-account-modal')">Cancel</button>
+        <button type="submit" class="btn btn-primary">Open Account</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
+

@@ -1,0 +1,254 @@
+{% extends "base.html" %}
+
+{% block title %}Reports & Analytics{% endblock %}
+{% block page_title %}Executive Analytics & ADBMS Reports{% endblock %}
+
+{% block content %}
+<!-- Top Aggregate Metrics -->
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1.25rem; margin-bottom: 1.75rem;">
+  <div style="background: var(--bg-surface); padding: 1.25rem; border-radius: var(--radius-lg); border: 1px solid var(--border-color); box-shadow: var(--shadow-sm);">
+    <p style="font-size: 0.8rem; font-weight: 600; text-transform: uppercase; color: var(--text-muted); margin-bottom: 0.25rem;">Total Banking Deposits</p>
+    <h3 style="font-size: 1.75rem; color: var(--teal-primary); margin: 0;">₹{{ "{:,.2f}".format(aggregates.total_balance or 0) }}</h3>
+    <small style="color: var(--text-muted);">Aggregate across all accounts</small>
+  </div>
+  <div style="background: var(--bg-surface); padding: 1.25rem; border-radius: var(--radius-lg); border: 1px solid var(--border-color); box-shadow: var(--shadow-sm);">
+    <p style="font-size: 0.8rem; font-weight: 600; text-transform: uppercase; color: var(--text-muted); margin-bottom: 0.25rem;">Average Account Balance</p>
+    <h3 style="font-size: 1.75rem; color: var(--navy-primary); margin: 0;">₹{{ "{:,.2f}".format(aggregates.avg_balance or 0) }}</h3>
+    <small style="color: var(--text-muted);">SQL AVG(balance) calculation</small>
+  </div>
+  <div style="background: var(--bg-surface); padding: 1.25rem; border-radius: var(--radius-lg); border: 1px solid var(--border-color); box-shadow: var(--shadow-sm);">
+    <p style="font-size: 0.8rem; font-weight: 600; text-transform: uppercase; color: var(--text-muted); margin-bottom: 0.25rem;">Loan Exposure</p>
+    <h3 style="font-size: 1.75rem; color: var(--warning); margin: 0;">₹{{ "{:,.2f}".format(aggregates.total_loan_val or 0) }}</h3>
+    <small style="color: var(--text-muted);">Across {{ aggregates.total_loans_count }} loan agreements</small>
+  </div>
+  <div style="background: var(--bg-surface); padding: 1.25rem; border-radius: var(--radius-lg); border: 1px solid var(--border-color); box-shadow: var(--shadow-sm);">
+    <p style="font-size: 0.8rem; font-weight: 600; text-transform: uppercase; color: var(--text-muted); margin-bottom: 0.25rem;">Customer Count</p>
+    <h3 style="font-size: 1.75rem; color: var(--info); margin: 0;">{{ aggregates.total_customers }}</h3>
+    <small style="color: var(--text-muted);">Verified customer records</small>
+  </div>
+</div>
+
+<!-- Charts Row -->
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(400px, 1fr)); gap: 1.5rem; margin-bottom: 1.75rem;">
+  <!-- Branch Distribution Chart -->
+  <div style="background: var(--bg-surface); border: 1px solid var(--border-color); border-radius: var(--radius-lg); padding: 1.5rem; box-shadow: var(--shadow-sm);">
+    <h4 style="font-size: 1.1rem; color: var(--navy-primary); margin-bottom: 1rem;">Branch Deposit Concentration (SQL GROUP BY)</h4>
+    <div style="height: 250px; position: relative;">
+      <canvas id="branchBalanceChart"></canvas>
+    </div>
+  </div>
+
+  <!-- Loan Status Exposure Chart -->
+  <div style="background: var(--bg-surface); border: 1px solid var(--border-color); border-radius: var(--radius-lg); padding: 1.5rem; box-shadow: var(--shadow-sm);">
+    <h4 style="font-size: 1.1rem; color: var(--navy-primary); margin-bottom: 1rem;">Loan Status Exposure</h4>
+    <div style="height: 250px; position: relative;">
+      <canvas id="loanStatusChart"></canvas>
+    </div>
+  </div>
+</div>
+
+<!-- Section: Branch Analytics Table -->
+<div style="background: var(--bg-surface); border: 1px solid var(--border-color); border-radius: var(--radius-lg); padding: 1.5rem; box-shadow: var(--shadow-sm); margin-bottom: 1.75rem;">
+  <h4 style="font-size: 1.15rem; color: var(--navy-primary); margin-bottom: 1rem;">Branch Performance & Staffing Summary</h4>
+  <div style="overflow-x: auto;">
+    <table class="table" style="width: 100%; border-collapse: collapse; font-size: 0.9rem;">
+      <thead>
+        <tr style="border-bottom: 2px solid var(--border-color); text-align: left; color: var(--text-muted); font-size: 0.8rem; text-transform: uppercase;">
+          <th style="padding: 0.75rem;">Branch Name</th>
+          <th style="padding: 0.75rem;">City</th>
+          <th style="padding: 0.75rem;">Accounts Managed</th>
+          <th style="padding: 0.75rem;">Total Deposits</th>
+          <th style="padding: 0.75rem;">Employees Assigned</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for b in branch_reports %}
+        <tr style="border-bottom: 1px solid var(--border-color);">
+          <td style="padding: 0.75rem; font-weight: 600;">{{ b.branch_name }}</td>
+          <td style="padding: 0.75rem;">{{ b.city }}</td>
+          <td style="padding: 0.75rem;">{{ b.account_count or 0 }}</td>
+          <td style="padding: 0.75rem; font-weight: 700; color: var(--teal-dark);">
+            ₹{{ "{:,.2f}".format(b.total_deposits or 0) }}
+          </td>
+          <td style="padding: 0.75rem;">
+            <span class="badge badge-secondary">{{ b.employee_count or 0 }} Staff</span>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Section: Stored Procedure & Function Demonstration -->
+<div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; margin-bottom: 1.75rem;">
+  <!-- Stored Function Test -->
+  <div style="background: var(--bg-surface); border: 1px solid var(--border-color); border-radius: var(--radius-lg); padding: 1.5rem; box-shadow: var(--shadow-sm);">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem;">
+      <h4 style="font-size: 1.1rem; color: var(--navy-primary); margin: 0;">Stored Function Test</h4>
+      <span class="badge badge-info">MySQL Function</span>
+    </div>
+    <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 1rem;">
+      Calls database function: <code>GetAccountTransactionCount(p_account_id)</code>
+    </p>
+
+    <form method="GET" action="{{ url_for('admin_reports') }}" style="display: flex; gap: 0.5rem; margin-bottom: 1rem;">
+      <input type="number" name="test_account_id" class="form-control" placeholder="Enter Account ID" value="{{ test_account_id or '' }}" min="1" required style="max-width: 200px;">
+      <button type="submit" class="btn btn-secondary btn-sm">Invoke Function</button>
+    </form>
+
+    {% if test_function_result is not none %}
+      <div style="background: var(--bg-surface-alt); padding: 1rem; border-radius: var(--radius-md); border: 1px solid var(--border-color);">
+        <p style="margin: 0; font-size: 0.9rem;">
+          Result for Account <strong>#{{ test_account_id }}</strong>:
+          <span style="font-size: 1.25rem; font-weight: 700; color: var(--teal-primary); margin-left: 0.5rem;">
+            {{ test_function_result }} Transactions
+          </span>
+        </p>
+      </div>
+    {% endif %}
+  </div>
+
+  <!-- Accounts by Type Breakdown -->
+  <div style="background: var(--bg-surface); border: 1px solid var(--border-color); border-radius: var(--radius-lg); padding: 1.5rem; box-shadow: var(--shadow-sm);">
+    <h4 style="font-size: 1.1rem; color: var(--navy-primary); margin-bottom: 1rem;">Accounts by Type Aggregation</h4>
+    <div style="overflow-x: auto;">
+      <table class="table" style="width: 100%; border-collapse: collapse; font-size: 0.85rem;">
+        <thead>
+          <tr style="border-bottom: 2px solid var(--border-color); text-align: left; color: var(--text-muted);">
+            <th style="padding: 0.5rem;">Account Type</th>
+            <th style="padding: 0.5rem;">Total Accounts</th>
+            <th style="padding: 0.5rem;">Total Balance</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for a in acc_type_reports %}
+          <tr style="border-bottom: 1px solid var(--border-color);">
+            <td style="padding: 0.5rem; font-weight: 600;">{{ a.account_type }}</td>
+            <td style="padding: 0.5rem;">{{ a.total_accounts }}</td>
+            <td style="padding: 0.5rem; font-weight: 700;">₹{{ "{:,.2f}".format(a.total_balance or 0) }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- Section: Live Database View: Account_Transaction_Summary -->
+<div style="background: var(--bg-surface); border: 1px solid var(--border-color); border-radius: var(--radius-lg); padding: 1.5rem; box-shadow: var(--shadow-sm);">
+  <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
+    <div>
+      <h4 style="font-size: 1.15rem; color: var(--navy-primary); margin: 0;">Database View: Account_Transaction_Summary</h4>
+      <p style="font-size: 0.85rem; color: var(--text-muted); margin: 0.2rem 0 0 0;">
+        Direct multi-table join view created during Phase 3 (<code style="background: var(--bg-surface-alt); padding: 0.15rem 0.3rem; border-radius: 4px;">CUSTOMER JOIN ACCOUNT JOIN TRANSACTION</code>)
+      </p>
+    </div>
+    <span class="badge badge-success">SQL VIEW LIVE</span>
+  </div>
+
+  <div style="overflow-x: auto;">
+    <table class="table" style="width: 100%; border-collapse: collapse; font-size: 0.85rem;">
+      <thead>
+        <tr style="border-bottom: 2px solid var(--border-color); text-align: left; color: var(--text-muted); text-transform: uppercase;">
+          <th style="padding: 0.6rem;">Customer Name</th>
+          <th style="padding: 0.6rem;">Account #</th>
+          <th style="padding: 0.6rem;">Type</th>
+          <th style="padding: 0.6rem;">Transaction Date</th>
+          <th style="padding: 0.6rem;">Operation</th>
+          <th style="padding: 0.6rem;">Amount</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in view_records %}
+        <tr style="border-bottom: 1px solid var(--border-color);">
+          <td style="padding: 0.6rem; font-weight: 600;">{{ row.customer_name }}</td>
+          <td style="padding: 0.6rem;">#{{ row.account_number }}</td>
+          <td style="padding: 0.6rem;">{{ row.account_type }}</td>
+          <td style="padding: 0.6rem; color: var(--text-muted);">{{ row.transaction_date }}</td>
+          <td style="padding: 0.6rem;">
+            {% if row.transaction_type|lower == 'deposit' %}
+              <span class="badge badge-success">DEPOSIT</span>
+            {% else %}
+              <span class="badge badge-danger">WITHDRAWAL</span>
+            {% endif %}
+          </td>
+          <td style="padding: 0.6rem; font-weight: 700; color: {% if row.transaction_type|lower == 'deposit' %}var(--success){% else %}var(--danger){% endif %};">
+            ₹{{ "{:,.2f}".format(row.amount) }}
+          </td>
+        </tr>
+        {% else %}
+        <tr>
+          <td colspan="6" class="empty-state">No rows returned by Account_Transaction_Summary view.</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+  // Branch Balance Chart
+  const branchCtx = document.getElementById('branchBalanceChart');
+  if (branchCtx) {
+    const branchNames = {{ branch_reports | map(attribute='branch_name') | list | tojson }};
+    const branchDeposits = {{ branch_reports | map(attribute='total_deposits') | list | tojson }};
+    
+    new Chart(branchCtx, {
+      type: 'bar',
+      data: {
+        labels: branchNames,
+        datasets: [{
+          label: 'Total Deposits (₹)',
+          data: branchDeposits,
+          backgroundColor: '#0d9488',
+          borderRadius: 6
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { legend: { display: false } },
+        scales: {
+          y: {
+            beginAtZero: true,
+            ticks: {
+              callback: function(v) { return '₹' + v.toLocaleString(); }
+            }
+          }
+        }
+      }
+    });
+  }
+
+  // Loan Status Chart
+  const loanCtx = document.getElementById('loanStatusChart');
+  if (loanCtx) {
+    const loanLabels = {{ loan_status_reports | map(attribute='loan_status') | list | tojson }};
+    const loanAmounts = {{ loan_status_reports | map(attribute='total_amount') | list | tojson }};
+
+    new Chart(loanCtx, {
+      type: 'pie',
+      data: {
+        labels: loanLabels.length ? loanLabels : ['No Loans'],
+        datasets: [{
+          data: loanAmounts.length ? loanAmounts : [1],
+          backgroundColor: ['#10b981', '#f59e0b', '#ef4444', '#64748b', '#3b82f6'],
+          borderWidth: 2,
+          borderColor: '#ffffff'
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { legend: { position: 'bottom' } }
+      }
+    });
+  }
+});
+</script>
+{% endblock %}
+

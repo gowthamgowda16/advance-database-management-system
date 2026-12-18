@@ -1,0 +1,210 @@
+{% extends "base.html" %}
+
+{% block title %}Admin Dashboard{% endblock %}
+{% block page_title %}Executive Banking Dashboard{% endblock %}
+
+{% block content %}
+<!-- 1. Stats Summary Cards Grid -->
+<div class="stats-grid" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1.25rem; margin-bottom: 1.75rem;">
+  <div class="stat-card" style="background: var(--bg-surface); padding: 1.25rem; border-radius: var(--radius-lg); border: 1px solid var(--border-color); box-shadow: var(--shadow-sm); display: flex; justify-content: space-between; align-items: center;">
+    <div>
+      <p style="font-size: 0.8rem; font-weight: 600; text-transform: uppercase; color: var(--text-muted); margin-bottom: 0.25rem;">Total Customers</p>
+      <h3 style="font-size: 1.75rem; color: var(--navy-primary); margin: 0;">{{ stats.total_customers }}</h3>
+      <small style="color: var(--teal-primary); font-weight: 500;">Registered Clients</small>
+    </div>
+    <div style="font-size: 2rem; background: var(--bg-surface-alt); width: 48px; height: 48px; display: flex; align-items: center; justify-content: center; border-radius: var(--radius-md);">👥</div>
+  </div>
+
+  <div class="stat-card" style="background: var(--bg-surface); padding: 1.25rem; border-radius: var(--radius-lg); border: 1px solid var(--border-color); box-shadow: var(--shadow-sm); display: flex; justify-content: space-between; align-items: center;">
+    <div>
+      <p style="font-size: 0.8rem; font-weight: 600; text-transform: uppercase; color: var(--text-muted); margin-bottom: 0.25rem;">Bank Accounts</p>
+      <h3 style="font-size: 1.75rem; color: var(--navy-primary); margin: 0;">{{ stats.total_accounts }}</h3>
+      <small style="color: var(--success); font-weight: 500;">{{ stats.active_accounts }} Active Accounts</small>
+    </div>
+    <div style="font-size: 2rem; background: var(--bg-surface-alt); width: 48px; height: 48px; display: flex; align-items: center; justify-content: center; border-radius: var(--radius-md);">💳</div>
+  </div>
+
+  <div class="stat-card" style="background: var(--bg-surface); padding: 1.25rem; border-radius: var(--radius-lg); border: 1px solid var(--border-color); box-shadow: var(--shadow-sm); display: flex; justify-content: space-between; align-items: center;">
+    <div>
+      <p style="font-size: 0.8rem; font-weight: 600; text-transform: uppercase; color: var(--text-muted); margin-bottom: 0.25rem;">Total Deposits</p>
+      <h3 style="font-size: 1.75rem; color: var(--navy-primary); margin: 0;">₹{{ "{:,.2f}".format(stats.total_balance or 0) }}</h3>
+      <small style="color: var(--text-muted); font-weight: 500;">Sum of Account Balances</small>
+    </div>
+    <div style="font-size: 2rem; background: var(--bg-surface-alt); width: 48px; height: 48px; display: flex; align-items: center; justify-content: center; border-radius: var(--radius-md);">💰</div>
+  </div>
+
+  <div class="stat-card" style="background: var(--bg-surface); padding: 1.25rem; border-radius: var(--radius-lg); border: 1px solid var(--border-color); box-shadow: var(--shadow-sm); display: flex; justify-content: space-between; align-items: center;">
+    <div>
+      <p style="font-size: 0.8rem; font-weight: 600; text-transform: uppercase; color: var(--text-muted); margin-bottom: 0.25rem;">Total Transactions</p>
+      <h3 style="font-size: 1.75rem; color: var(--navy-primary); margin: 0;">{{ stats.total_transactions }}</h3>
+      <small style="color: var(--info); font-weight: 500;">Executed in Ledger</small>
+    </div>
+    <div style="font-size: 2rem; background: var(--bg-surface-alt); width: 48px; height: 48px; display: flex; align-items: center; justify-content: center; border-radius: var(--radius-md);">💸</div>
+  </div>
+
+  <div class="stat-card" style="background: var(--bg-surface); padding: 1.25rem; border-radius: var(--radius-lg); border: 1px solid var(--border-color); box-shadow: var(--shadow-sm); display: flex; justify-content: space-between; align-items: center;">
+    <div>
+      <p style="font-size: 0.8rem; font-weight: 600; text-transform: uppercase; color: var(--text-muted); margin-bottom: 0.25rem;">Loans Portfolio</p>
+      <h3 style="font-size: 1.75rem; color: var(--navy-primary); margin: 0;">{{ stats.total_loans }}</h3>
+      <small style="color: var(--warning); font-weight: 500;">Valued at ₹{{ "{:,.2f}".format(stats.total_loan_amount or 0) }}</small>
+    </div>
+    <div style="font-size: 2rem; background: var(--bg-surface-alt); width: 48px; height: 48px; display: flex; align-items: center; justify-content: center; border-radius: var(--radius-md);">📝</div>
+  </div>
+
+  <div class="stat-card" style="background: var(--bg-surface); padding: 1.25rem; border-radius: var(--radius-lg); border: 1px solid var(--border-color); box-shadow: var(--shadow-sm); display: flex; justify-content: space-between; align-items: center;">
+    <div>
+      <p style="font-size: 0.8rem; font-weight: 600; text-transform: uppercase; color: var(--text-muted); margin-bottom: 0.25rem;">Branches & Staff</p>
+      <h3 style="font-size: 1.75rem; color: var(--navy-primary); margin: 0;">{{ stats.total_branches }} / {{ stats.total_employees }}</h3>
+      <small style="color: var(--text-muted); font-weight: 500;">Branches &bull; Employees</small>
+    </div>
+    <div style="font-size: 2rem; background: var(--bg-surface-alt); width: 48px; height: 48px; display: flex; align-items: center; justify-content: center; border-radius: var(--radius-md);">🏢</div>
+  </div>
+</div>
+
+<!-- 2. Charts Section -->
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(400px, 1fr)); gap: 1.5rem; margin-bottom: 1.75rem;">
+  <!-- Account Types Distribution Chart -->
+  <div style="background: var(--bg-surface); border: 1px solid var(--border-color); border-radius: var(--radius-lg); padding: 1.5rem; box-shadow: var(--shadow-sm);">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
+      <h4 style="font-size: 1.1rem; color: var(--navy-primary); margin: 0;">Accounts by Account Type</h4>
+      <span class="badge badge-info">Live DB</span>
+    </div>
+    <div style="height: 250px; position: relative;">
+      <canvas id="accountsTypeChart"></canvas>
+    </div>
+  </div>
+
+  <!-- Transaction Activity Breakdown Chart -->
+  <div style="background: var(--bg-surface); border: 1px solid var(--border-color); border-radius: var(--radius-lg); padding: 1.5rem; box-shadow: var(--shadow-sm);">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
+      <h4 style="font-size: 1.1rem; color: var(--navy-primary); margin: 0;">Transaction Volume (Deposits vs Withdrawals)</h4>
+      <span class="badge badge-success">ACID Verified</span>
+    </div>
+    <div style="height: 250px; position: relative;">
+      <canvas id="transactionsChart"></canvas>
+    </div>
+  </div>
+</div>
+
+<!-- 3. Recent Ledger Activity Table -->
+<div style="background: var(--bg-surface); border: 1px solid var(--border-color); border-radius: var(--radius-lg); padding: 1.5rem; box-shadow: var(--shadow-sm); margin-bottom: 1.75rem;">
+  <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.25rem;">
+    <div>
+      <h4 style="font-size: 1.15rem; color: var(--navy-primary); margin-bottom: 0.2rem;">Recent Ledger Transactions</h4>
+      <p style="font-size: 0.85rem; color: var(--text-muted); margin: 0;">Latest atomic updates recorded in the bank database</p>
+    </div>
+    <a href="{{ url_for('admin_transactions') }}" class="btn btn-secondary btn-sm">View All Transactions &rarr;</a>
+  </div>
+
+  <div style="overflow-x: auto;">
+    <table class="table" style="width: 100%; border-collapse: collapse; font-size: 0.9rem;">
+      <thead>
+        <tr style="border-bottom: 2px solid var(--border-color); text-align: left; color: var(--text-muted); font-size: 0.8rem; text-transform: uppercase;">
+          <th style="padding: 0.75rem;">Txn ID</th>
+          <th style="padding: 0.75rem;">Account</th>
+          <th style="padding: 0.75rem;">Type</th>
+          <th style="padding: 0.75rem;">Amount</th>
+          <th style="padding: 0.75rem;">Date & Time</th>
+          <th style="padding: 0.75rem;">Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for txn in recent_transactions %}
+        <tr style="border-bottom: 1px solid var(--border-color);">
+          <td style="padding: 0.75rem; font-weight: 600;">#{{ txn.transaction_id }}</td>
+          <td style="padding: 0.75rem;">
+            <a href="{{ url_for('admin_account_detail', account_id=txn.account_id) }}" style="color: var(--teal-primary); font-weight: 500;">
+              Account #{{ txn.account_id }}
+            </a>
+          </td>
+          <td style="padding: 0.75rem;">
+            {% if txn.transaction_type|lower == 'deposit' %}
+              <span class="badge badge-success">+ DEPOSIT</span>
+            {% else %}
+              <span class="badge badge-danger">- WITHDRAWAL</span>
+            {% endif %}
+          </td>
+          <td style="padding: 0.75rem; font-weight: 700; color: {% if txn.transaction_type|lower == 'deposit' %}var(--success){% else %}var(--danger){% endif %};">
+            ₹{{ "{:,.2f}".format(txn.amount) }}
+          </td>
+          <td style="padding: 0.75rem; color: var(--text-muted); font-size: 0.85rem;">
+            {{ txn.transaction_date.strftime('%Y-%m-%d %H:%M') if txn.transaction_date else 'N/A' }}
+          </td>
+          <td style="padding: 0.75rem; color: var(--text-muted);">{{ txn.description or '—' }}</td>
+        </tr>
+        {% else %}
+        <tr>
+          <td colspan="6" class="empty-state">No transaction records found.</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+  // 1. Account Types Distribution Chart
+  const accCtx = document.getElementById('accountsTypeChart');
+  if (accCtx) {
+    const accLabels = {{ chart_data.account_types | tojson }};
+    const accCounts = {{ chart_data.account_type_counts | tojson }};
+    
+    new Chart(accCtx, {
+      type: 'doughnut',
+      data: {
+        labels: accLabels.length ? accLabels : ['Savings', 'Current'],
+        datasets: [{
+          data: accCounts.length ? accCounts : [1, 1],
+          backgroundColor: ['#0d9488', '#3b82f6', '#f59e0b', '#8b5cf6'],
+          borderWidth: 2,
+          borderColor: '#ffffff'
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: { position: 'bottom' }
+        }
+      }
+    });
+  }
+
+  // 2. Transaction Volume Chart
+  const txnCtx = document.getElementById('transactionsChart');
+  if (txnCtx) {
+    new Chart(txnCtx, {
+      type: 'bar',
+      data: {
+        labels: ['Deposits', 'Withdrawals'],
+        datasets: [{
+          label: 'Total Amount (₹)',
+          data: [{{ chart_data.deposit_sum or 0 }}, {{ chart_data.withdrawal_sum or 0 }}],
+          backgroundColor: ['#10b981', '#ef4444'],
+          borderRadius: 6
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: { display: false }
+        },
+        scales: {
+          y: {
+            beginAtZero: true,
+            ticks: {
+              callback: function(value) { return '₹' + value.toLocaleString(); }
+            }
+          }
+        }
+      }
+    });
+  }
+});
+</script>
+{% endblock %}
+

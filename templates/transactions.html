@@ -1,0 +1,159 @@
+{% extends "base.html" %}
+
+{% block title %}Manage Transactions{% endblock %}
+{% block page_title %}Transaction Ledger & Management{% endblock %}
+
+{% block content %}
+<!-- Top Metrics -->
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1.25rem; margin-bottom: 1.5rem;">
+  <div style="background: var(--bg-surface); padding: 1.25rem; border-radius: var(--radius-lg); border: 1px solid var(--border-color); box-shadow: var(--shadow-sm);">
+    <p style="font-size: 0.8rem; font-weight: 600; text-transform: uppercase; color: var(--text-muted); margin-bottom: 0.25rem;">Total Ledger Records</p>
+    <h3 style="font-size: 1.75rem; color: var(--navy-primary); margin: 0;">{{ summary.total_count }}</h3>
+    <small style="color: var(--info);">Immutable audit history</small>
+  </div>
+  <div style="background: var(--bg-surface); padding: 1.25rem; border-radius: var(--radius-lg); border: 1px solid var(--border-color); box-shadow: var(--shadow-sm);">
+    <p style="font-size: 0.8rem; font-weight: 600; text-transform: uppercase; color: var(--text-muted); margin-bottom: 0.25rem;">Total Deposits Processed</p>
+    <h3 style="font-size: 1.75rem; color: var(--success); margin: 0;">₹{{ "{:,.2f}".format(summary.total_deposits or 0) }}</h3>
+    <small style="color: var(--success);">{{ summary.deposit_count }} deposits</small>
+  </div>
+  <div style="background: var(--bg-surface); padding: 1.25rem; border-radius: var(--radius-lg); border: 1px solid var(--border-color); box-shadow: var(--shadow-sm);">
+    <p style="font-size: 0.8rem; font-weight: 600; text-transform: uppercase; color: var(--text-muted); margin-bottom: 0.25rem;">Total Withdrawals Processed</p>
+    <h3 style="font-size: 1.75rem; color: var(--danger); margin: 0;">₹{{ "{:,.2f}".format(summary.total_withdrawals or 0) }}</h3>
+    <small style="color: var(--danger);">{{ summary.withdrawal_count }} withdrawals</small>
+  </div>
+</div>
+
+<div style="background: var(--bg-surface); border: 1px solid var(--border-color); border-radius: var(--radius-lg); padding: 1.5rem; box-shadow: var(--shadow-sm);">
+  <!-- Search, Filter & Action Bar -->
+  <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; margin-bottom: 1.5rem;">
+    <div style="display: flex; gap: 0.75rem; flex: 1; flex-wrap: wrap;">
+      <input type="text" data-table-search="transactions-table" class="form-control" style="max-width: 350px;" placeholder="🔍 Filter by Txn ID, Account #, Description...">
+      <form method="GET" action="{{ url_for('admin_transactions') }}" style="display: flex; gap: 0.5rem; align-items: center;">
+        <select name="type" class="form-control" onchange="this.form.submit()" style="padding: 0.5rem 0.75rem;">
+          <option value="" {% if not filter_type %}selected{% endif %}>All Types</option>
+          <option value="Deposit" {% if filter_type == 'Deposit' %}selected{% endif %}>Deposits Only</option>
+          <option value="Withdrawal" {% if filter_type == 'Withdrawal' %}selected{% endif %}>Withdrawals Only</option>
+        </select>
+        {% if filter_type %}
+          <a href="{{ url_for('admin_transactions') }}" class="btn btn-secondary btn-sm" title="Clear filter">Reset</a>
+        {% endif %}
+      </form>
+    </div>
+    <div style="display: flex; gap: 0.75rem;">
+      <button type="button" class="btn btn-primary" onclick="openModal('new-transaction-modal')">
+        + Process Transaction
+      </button>
+    </div>
+  </div>
+
+  <!-- Transactions Table -->
+  <div style="overflow-x: auto;">
+    <table class="table" id="transactions-table" style="width: 100%; border-collapse: collapse; font-size: 0.9rem;">
+      <thead>
+        <tr style="border-bottom: 2px solid var(--border-color); text-align: left; color: var(--text-muted); font-size: 0.8rem; text-transform: uppercase;">
+          <th style="padding: 0.75rem;">Txn ID</th>
+          <th style="padding: 0.75rem;">Account #</th>
+          <th style="padding: 0.75rem;">Customer Name</th>
+          <th style="padding: 0.75rem;">Type</th>
+          <th style="padding: 0.75rem;">Amount</th>
+          <th style="padding: 0.75rem;">Timestamp</th>
+          <th style="padding: 0.75rem;">Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for txn in transactions %}
+        <tr style="border-bottom: 1px solid var(--border-color);">
+          <td style="padding: 0.75rem; font-weight: 700;">#{{ txn.transaction_id }}</td>
+          <td style="padding: 0.75rem;">
+            <a href="{{ url_for('admin_account_detail', account_id=txn.account_id) }}" style="color: var(--teal-primary); font-weight: 600;">
+              Account #{{ txn.account_id }}
+            </a>
+          </td>
+          <td style="padding: 0.75rem; color: var(--navy-primary); font-weight: 500;">
+            {{ txn.customer_name or '—' }}
+          </td>
+          <td style="padding: 0.75rem;">
+            {% if txn.transaction_type|lower == 'deposit' %}
+              <span class="badge badge-success">+ DEPOSIT</span>
+            {% else %}
+              <span class="badge badge-danger">- WITHDRAWAL</span>
+            {% endif %}
+          </td>
+          <td style="padding: 0.75rem; font-weight: 700; color: {% if txn.transaction_type|lower == 'deposit' %}var(--success){% else %}var(--danger){% endif %};">
+            ₹{{ "{:,.2f}".format(txn.amount) }}
+          </td>
+          <td style="padding: 0.75rem; color: var(--text-muted); font-size: 0.85rem;">
+            {{ txn.transaction_date }}
+          </td>
+          <td style="padding: 0.75rem; color: var(--text-muted);">{{ txn.description or '—' }}</td>
+        </tr>
+        {% else %}
+        <tr>
+          <td colspan="7" class="empty-state">No transaction records found.</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Modal: New Transaction -->
+<div class="modal-overlay" id="new-transaction-modal">
+  <div class="modal-box">
+    <div class="modal-header">
+      <h3 class="modal-title">Initiate Counter Transaction</h3>
+      <button type="button" class="modal-close">&times;</button>
+    </div>
+    <form method="POST" action="{{ url_for('admin_transaction_process') }}">
+      <input type="hidden" name="csrf_token" value="{{ session.csrf_token }}">
+      <div class="modal-body">
+        <div class="form-group" style="margin-bottom: 1rem;">
+          <label class="form-label">Target Account *</label>
+          <select name="account_id" class="form-control" required>
+            <option value="">-- Select Active Account --</option>
+            {% for a in active_accounts %}
+              <option value="{{ a.account_id }}">Account #{{ a.account_id }} — {{ a.customer_name }} (Bal: ₹{{ "{:,.2f}".format(a.balance) }})</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="form-group" style="margin-bottom: 1rem;">
+          <label class="form-label">Transaction Type *</label>
+          <div style="display: flex; gap: 1rem;">
+            <label class="role-card-label" style="flex: 1; padding: 0.6rem 0.8rem;">
+              <input type="radio" name="transaction_type" value="Deposit" checked style="accent-color: var(--teal-primary);">
+              <span style="font-weight: 600; color: var(--success);">+ Deposit</span>
+            </label>
+            <label class="role-card-label" style="flex: 1; padding: 0.6rem 0.8rem;">
+              <input type="radio" name="transaction_type" value="Withdrawal" style="accent-color: var(--teal-primary);">
+              <span style="font-weight: 600; color: var(--danger);">- Withdrawal</span>
+            </label>
+          </div>
+        </div>
+
+        <div class="form-group" style="margin-bottom: 1rem;">
+          <label class="form-label">Amount (₹) *</label>
+          <input type="number" name="amount" class="form-control" placeholder="0.00" min="0.01" step="0.01" required>
+        </div>
+
+        <div class="form-group" style="margin-bottom: 1rem;">
+          <label class="form-label">Description / Remarks</label>
+          <input type="text" name="description" class="form-control" placeholder="Counter Cash Deposit / Teller Withdrawal" maxlength="255">
+        </div>
+
+        <div class="form-group" style="margin-bottom: 1.25rem;">
+          <label style="display: flex; align-items: flex-start; gap: 0.6rem; font-size: 0.85rem; color: var(--text-muted); cursor: pointer;">
+            <input type="checkbox" name="confirm_transact" value="1" required style="accent-color: var(--teal-primary); margin-top: 0.2rem;">
+            <span>I confirm this transaction will be atomically committed to the MySQL database and logged in the audit trail.</span>
+          </label>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" onclick="closeModal('new-transaction-modal')">Cancel</button>
+        <button type="submit" class="btn btn-primary">Process & Commit Transaction</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
+

@@ -1,0 +1,167 @@
+{% extends "base.html" %}
+
+{% block title %}Account #{{ account.account_id }} Details{% endblock %}
+{% block page_title %}Account Management & Operations{% endblock %}
+
+{% block content %}
+<div style="margin-bottom: 1.25rem;">
+  <a href="{{ url_for('admin_accounts') }}" class="btn btn-secondary btn-sm">&larr; Back to Accounts</a>
+</div>
+
+<div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; margin-bottom: 1.75rem;">
+  <!-- Account Summary Info Card -->
+  <div style="background: var(--bg-surface); border: 1px solid var(--border-color); border-radius: var(--radius-lg); padding: 1.5rem; box-shadow: var(--shadow-sm);">
+    <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 1.25rem;">
+      <div>
+        <span class="badge badge-info" style="margin-bottom: 0.5rem;">{{ account.account_type }} Account</span>
+        <h3 style="font-size: 1.6rem; color: var(--navy-primary); margin: 0;">Account #{{ account.account_id }}</h3>
+        <p style="font-size: 0.85rem; color: var(--text-muted); margin: 0.25rem 0 0 0;">Opened on {{ account.open_date }}</p>
+      </div>
+      <span class="badge badge-{% if account.status|upper == 'ACTIVE' %}success{% elif account.status|upper == 'INACTIVE' %}warning{% else %}danger{% endif %}" style="font-size: 0.85rem; padding: 0.4rem 0.75rem;">
+        {{ account.status }}
+      </span>
+    </div>
+
+    <!-- Balance Banner -->
+    <div style="background: linear-gradient(135deg, var(--navy-dark) 0%, var(--navy-secondary) 100%); color: #ffffff; padding: 1.25rem; border-radius: var(--radius-md); margin-bottom: 1.25rem;">
+      <span style="font-size: 0.75rem; text-transform: uppercase; color: var(--teal-accent); font-weight: 600; letter-spacing: 0.05em;">Current Available Balance</span>
+      <h2 style="font-size: 2rem; color: #ffffff; margin: 0.25rem 0 0 0;">₹{{ "{:,.2f}".format(account.balance) }}</h2>
+      <small style="color: #94a3b8; font-size: 0.75rem;">Database function verified: {{ transaction_count }} total transactions recorded</small>
+    </div>
+
+    <div style="font-size: 0.875rem; display: flex; flex-direction: column; gap: 0.6rem;">
+      <div style="display: flex; justify-content: space-between;">
+        <span style="color: var(--text-muted);">Account Holder:</span>
+        <a href="{{ url_for('admin_customer_detail', customer_id=account.customer_id) }}" style="color: var(--teal-primary); font-weight: 600;">
+          {{ account.customer_name }} (ID #{{ account.customer_id }})
+        </a>
+      </div>
+      <div style="display: flex; justify-content: space-between;">
+        <span style="color: var(--text-muted);">Branch:</span>
+        <span style="font-weight: 500;">{{ account.branch_name }} — {{ account.branch_city }} ({{ account.branch_location or '' }})</span>
+      </div>
+      <div style="display: flex; justify-content: space-between;">
+        <span style="color: var(--text-muted);">Contact Phone:</span>
+        <span>{{ account.customer_phone or '—' }}</span>
+      </div>
+      <div style="display: flex; justify-content: space-between;">
+        <span style="color: var(--text-muted);">Registered Email:</span>
+        <span>{{ account.customer_email or '—' }}</span>
+      </div>
+    </div>
+
+    <!-- Status Change Form -->
+    <div style="margin-top: 1.5rem; border-top: 1px solid var(--border-color); padding-top: 1.25rem;">
+      <form method="POST" action="{{ url_for('admin_account_status', account_id=account.account_id) }}" style="display: flex; gap: 0.75rem; align-items: center;">
+        <input type="hidden" name="csrf_token" value="{{ session.csrf_token }}">
+        <label style="font-size: 0.85rem; font-weight: 600; color: var(--navy-primary); white-space: nowrap;">Change Status:</label>
+        <select name="status" class="form-control" style="padding: 0.4rem 0.6rem; font-size: 0.85rem;">
+          <option value="ACTIVE" {% if account.status|upper == 'ACTIVE' %}selected{% endif %}>ACTIVE</option>
+          <option value="INACTIVE" {% if account.status|upper == 'INACTIVE' %}selected{% endif %}>INACTIVE</option>
+          <option value="CLOSED" {% if account.status|upper == 'CLOSED' %}selected{% endif %}>CLOSED</option>
+        </select>
+        <button type="submit" class="btn btn-secondary btn-sm" onclick="return confirm('Confirm updating this account status?');">
+          Update
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Financial Operations Form: Deposit / Withdrawal -->
+  <div style="background: var(--bg-surface); border: 1px solid var(--border-color); border-radius: var(--radius-lg); padding: 1.5rem; box-shadow: var(--shadow-sm);">
+    <h4 style="font-size: 1.15rem; color: var(--navy-primary); margin-bottom: 0.35rem;">Process Financial Transaction</h4>
+    <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 1.25rem;">
+      Enforces ACID database transactions with row-level concurrency locking (<code style="background: var(--bg-surface-alt); padding: 0.15rem 0.3rem; border-radius: 4px;">SELECT ... FOR UPDATE</code>) and stored procedure execution.
+    </p>
+
+    <form method="POST" action="{{ url_for('admin_account_transact', account_id=account.account_id) }}">
+      <input type="hidden" name="csrf_token" value="{{ session.csrf_token }}">
+
+      <div class="form-group" style="margin-bottom: 1rem;">
+        <label class="form-label">Transaction Operation *</label>
+        <div style="display: flex; gap: 1rem;">
+          <label class="role-card-label" style="flex: 1; padding: 0.6rem 0.8rem;">
+            <input type="radio" name="transaction_type" value="Deposit" checked style="accent-color: var(--teal-primary);">
+            <span style="font-weight: 600; color: var(--success); font-size: 0.9rem;">+ Deposit Funds</span>
+          </label>
+          <label class="role-card-label" style="flex: 1; padding: 0.6rem 0.8rem;">
+            <input type="radio" name="transaction_type" value="Withdrawal" style="accent-color: var(--teal-primary);">
+            <span style="font-weight: 600; color: var(--danger); font-size: 0.9rem;">- Withdraw Funds</span>
+          </label>
+        </div>
+      </div>
+
+      <div class="form-group" style="margin-bottom: 1rem;">
+        <label class="form-label">Amount (₹) *</label>
+        <input type="number" name="amount" class="form-control" placeholder="0.00" min="0.01" step="0.01" required>
+      </div>
+
+      <div class="form-group" style="margin-bottom: 1rem;">
+        <label class="form-label">Description / Reference</label>
+        <input type="text" name="description" class="form-control" placeholder="e.g. Counter Cash Deposit / ATM Withdrawal" maxlength="255">
+      </div>
+
+      <div class="form-group" style="margin-bottom: 1.25rem;">
+        <label style="display: flex; align-items: flex-start; gap: 0.6rem; font-size: 0.85rem; color: var(--text-muted); cursor: pointer;">
+          <input type="checkbox" name="confirm_transact" value="1" required style="accent-color: var(--teal-primary); margin-top: 0.2rem;">
+          <span>I verify the customer identification and authorize this transaction in the official bank ledger.</span>
+        </label>
+      </div>
+
+      <button type="submit" class="btn btn-primary" style="width: 100%;">
+        Execute Ledger Transaction
+      </button>
+    </form>
+  </div>
+</div>
+
+<!-- Account Transaction History -->
+<div style="background: var(--bg-surface); border: 1px solid var(--border-color); border-radius: var(--radius-lg); padding: 1.5rem; box-shadow: var(--shadow-sm);">
+  <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.25rem;">
+    <div>
+      <h4 style="font-size: 1.15rem; color: var(--navy-primary); margin: 0;">Account Transaction Ledger</h4>
+      <p style="font-size: 0.85rem; color: var(--text-muted); margin: 0.2rem 0 0 0;">Historical transaction entries for Account #{{ account.account_id }}</p>
+    </div>
+  </div>
+
+  <div style="overflow-x: auto;">
+    <table class="table" style="width: 100%; border-collapse: collapse; font-size: 0.9rem;">
+      <thead>
+        <tr style="border-bottom: 2px solid var(--border-color); text-align: left; color: var(--text-muted); font-size: 0.8rem; text-transform: uppercase;">
+          <th style="padding: 0.75rem;">Txn ID</th>
+          <th style="padding: 0.75rem;">Type</th>
+          <th style="padding: 0.75rem;">Amount</th>
+          <th style="padding: 0.75rem;">Date & Time</th>
+          <th style="padding: 0.75rem;">Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for txn in transactions %}
+        <tr style="border-bottom: 1px solid var(--border-color);">
+          <td style="padding: 0.75rem; font-weight: 600;">#{{ txn.transaction_id }}</td>
+          <td style="padding: 0.75rem;">
+            {% if txn.transaction_type|lower == 'deposit' %}
+              <span class="badge badge-success">+ DEPOSIT</span>
+            {% else %}
+              <span class="badge badge-danger">- WITHDRAWAL</span>
+            {% endif %}
+          </td>
+          <td style="padding: 0.75rem; font-weight: 700; color: {% if txn.transaction_type|lower == 'deposit' %}var(--success){% else %}var(--danger){% endif %};">
+            ₹{{ "{:,.2f}".format(txn.amount) }}
+          </td>
+          <td style="padding: 0.75rem; color: var(--text-muted); font-size: 0.85rem;">
+            {{ txn.transaction_date }}
+          </td>
+          <td style="padding: 0.75rem; color: var(--text-muted);">{{ txn.description or '—' }}</td>
+        </tr>
+        {% else %}
+        <tr>
+          <td colspan="5" class="empty-state">No transaction records found for this account.</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
+

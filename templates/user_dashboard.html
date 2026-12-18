@@ -1,0 +1,130 @@
+{% extends "base.html" %}
+
+{% block title %}Customer Dashboard — My Banking{% endblock %}
+{% block page_title %}My Banking Dashboard{% endblock %}
+
+{% block content %}
+<!-- Welcome Banner -->
+<div style="background: linear-gradient(135deg, var(--navy-dark) 0%, var(--navy-secondary) 100%); color: #ffffff; padding: 1.75rem; border-radius: var(--radius-lg); margin-bottom: 1.75rem; box-shadow: var(--shadow-md); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem;">
+  <div>
+    <span class="badge" style="background: rgba(13, 148, 136, 0.3); color: var(--teal-accent); border: 1px solid var(--teal-accent); margin-bottom: 0.5rem;">
+      CUSTOMER PORTAL &bull; ID #{{ customer.customer_id }}
+    </span>
+    <h2 style="font-size: 1.75rem; color: #ffffff; margin: 0.25rem 0 0.5rem 0;">Welcome, {{ customer.customer_name }}!</h2>
+    <p style="color: #94a3b8; font-size: 0.9rem; margin: 0;">
+      {{ customer.email or 'Online Banking User' }} &bull; Phone: {{ customer.phone or 'Not configured' }}
+    </p>
+  </div>
+  <div style="text-align: right;">
+    <span style="font-size: 0.8rem; text-transform: uppercase; color: var(--teal-accent); font-weight: 600;">Net Available Balance</span>
+    <h1 style="font-size: 2.25rem; color: #ffffff; margin: 0.25rem 0 0 0;">₹{{ "{:,.2f}".format(total_balance or 0) }}</h1>
+  </div>
+</div>
+
+<!-- Quick Stat Cards -->
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1.25rem; margin-bottom: 1.75rem;">
+  <div style="background: var(--bg-surface); padding: 1.25rem; border-radius: var(--radius-lg); border: 1px solid var(--border-color); box-shadow: var(--shadow-sm);">
+    <p style="font-size: 0.8rem; font-weight: 600; text-transform: uppercase; color: var(--text-muted); margin-bottom: 0.25rem;">My Bank Accounts</p>
+    <h3 style="font-size: 1.75rem; color: var(--navy-primary); margin: 0;">{{ accounts|length }}</h3>
+    <small style="color: var(--teal-primary);">Savings & Current</small>
+  </div>
+  <div style="background: var(--bg-surface); padding: 1.25rem; border-radius: var(--radius-lg); border: 1px solid var(--border-color); box-shadow: var(--shadow-sm);">
+    <p style="font-size: 0.8rem; font-weight: 600; text-transform: uppercase; color: var(--text-muted); margin-bottom: 0.25rem;">Total Transactions</p>
+    <h3 style="font-size: 1.75rem; color: var(--navy-primary); margin: 0;">{{ transactions|length }}</h3>
+    <small style="color: var(--info);">Ledger activity</small>
+  </div>
+  <div style="background: var(--bg-surface); padding: 1.25rem; border-radius: var(--radius-lg); border: 1px solid var(--border-color); box-shadow: var(--shadow-sm);">
+    <p style="font-size: 0.8rem; font-weight: 600; text-transform: uppercase; color: var(--text-muted); margin-bottom: 0.25rem;">Active Loans</p>
+    <h3 style="font-size: 1.75rem; color: var(--navy-primary); margin: 0;">{{ loans|length }}</h3>
+    <small style="color: var(--warning);">Total liability</small>
+  </div>
+</div>
+
+<!-- My Accounts Section -->
+<div style="background: var(--bg-surface); border: 1px solid var(--border-color); border-radius: var(--radius-lg); padding: 1.5rem; box-shadow: var(--shadow-sm); margin-bottom: 1.75rem;">
+  <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.25rem;">
+    <h4 style="font-size: 1.15rem; color: var(--navy-primary); margin: 0;">My Bank Accounts</h4>
+    <a href="{{ url_for('user_accounts') }}" class="btn btn-secondary btn-sm">View All Accounts &rarr;</a>
+  </div>
+
+  <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1.25rem;">
+    {% for acc in accounts %}
+    <div style="border: 1px solid var(--border-color); border-radius: var(--radius-md); padding: 1.25rem; background: var(--bg-surface-alt);">
+      <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 0.75rem;">
+        <div>
+          <span class="badge badge-info">{{ acc.account_type }} Account</span>
+          <h4 style="font-size: 1.2rem; color: var(--navy-primary); margin: 0.4rem 0 0 0;">Account #{{ acc.account_id }}</h4>
+        </div>
+        <span class="badge badge-{% if acc.status|upper == 'ACTIVE' %}success{% elif acc.status|upper == 'INACTIVE' %}warning{% else %}danger{% endif %}">
+          {{ acc.status }}
+        </span>
+      </div>
+      <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 0.75rem;">
+        Branch: <strong>{{ acc.branch_name }}</strong> ({{ acc.branch_city }})
+      </p>
+      <div style="border-top: 1px solid var(--border-color); padding-top: 0.75rem; display: flex; justify-content: space-between; align-items: center;">
+        <span style="font-size: 0.8rem; color: var(--text-muted);">Current Balance:</span>
+        <span style="font-size: 1.25rem; font-weight: 700; color: var(--teal-dark);">
+          ₹{{ "{:,.2f}".format(acc.balance) }}
+        </span>
+      </div>
+    </div>
+    {% else %}
+    <div class="empty-state" style="grid-column: 1 / -1;">
+      <p>You have no active bank accounts registered under this customer profile.</p>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+
+<!-- Recent Transactions -->
+<div style="background: var(--bg-surface); border: 1px solid var(--border-color); border-radius: var(--radius-lg); padding: 1.5rem; box-shadow: var(--shadow-sm); margin-bottom: 1.75rem;">
+  <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.25rem;">
+    <div>
+      <h4 style="font-size: 1.15rem; color: var(--navy-primary); margin: 0;">Recent Transactions</h4>
+      <p style="font-size: 0.85rem; color: var(--text-muted); margin: 0.2rem 0 0 0;">Activity across your authorized accounts only</p>
+    </div>
+    <a href="{{ url_for('user_transactions') }}" class="btn btn-secondary btn-sm">Full Transaction History &rarr;</a>
+  </div>
+
+  <div style="overflow-x: auto;">
+    <table class="table" style="width: 100%; border-collapse: collapse; font-size: 0.9rem;">
+      <thead>
+        <tr style="border-bottom: 2px solid var(--border-color); text-align: left; color: var(--text-muted); font-size: 0.8rem; text-transform: uppercase;">
+          <th style="padding: 0.75rem;">Txn ID</th>
+          <th style="padding: 0.75rem;">Account</th>
+          <th style="padding: 0.75rem;">Type</th>
+          <th style="padding: 0.75rem;">Amount</th>
+          <th style="padding: 0.75rem;">Date & Time</th>
+          <th style="padding: 0.75rem;">Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for txn in transactions[:5] %}
+        <tr style="border-bottom: 1px solid var(--border-color);">
+          <td style="padding: 0.75rem; font-weight: 600;">#{{ txn.transaction_id }}</td>
+          <td style="padding: 0.75rem; font-weight: 500;">Account #{{ txn.account_id }}</td>
+          <td style="padding: 0.75rem;">
+            {% if txn.transaction_type|lower == 'deposit' %}
+              <span class="badge badge-success">+ DEPOSIT</span>
+            {% else %}
+              <span class="badge badge-danger">- WITHDRAWAL</span>
+            {% endif %}
+          </td>
+          <td style="padding: 0.75rem; font-weight: 700; color: {% if txn.transaction_type|lower == 'deposit' %}var(--success){% else %}var(--danger){% endif %};">
+            ₹{{ "{:,.2f}".format(txn.amount) }}
+          </td>
+          <td style="padding: 0.75rem; color: var(--text-muted); font-size: 0.85rem;">{{ txn.transaction_date }}</td>
+          <td style="padding: 0.75rem; color: var(--text-muted);">{{ txn.description or '—' }}</td>
+        </tr>
+        {% else %}
+        <tr>
+          <td colspan="6" class="empty-state">No transaction records found for your accounts.</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
+

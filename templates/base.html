@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}Bank Management System{% endblock %} — Apex Bank</title>
+  
+  <!-- Fonts & Stylesheets -->
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/dashboard.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/responsive.css') }}">
+
+  <!-- Chart.js for Admin Dashboard & Analytics -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+  {% block extra_head %}{% endblock %}
+</head>
+<body>
+
+{% if session.get('auth_id') %}
+  <!-- Authenticated Layout with Sidebar -->
+  <div class="app-layout">
+    <!-- Sidebar -->
+    <aside class="sidebar">
+      <div class="sidebar-brand">
+        <div class="brand-icon">🏛</div>
+        <div class="brand-text">
+          <h2>Apex Bank</h2>
+          <p>{% if session.get('role') == 'admin' %}Admin Portal{% else %}Customer Portal{% endif %}</p>
+        </div>
+      </div>
+
+      <nav class="sidebar-nav">
+        {% if session.get('role') == 'admin' %}
+          <!-- ADMIN NAVIGATION -->
+          <div class="nav-section-title">Core Management</div>
+          <a href="{{ url_for('admin_dashboard') }}" class="nav-item {% if active_page == 'dashboard' %}active{% endif %}">
+            <span class="nav-icon">📊</span> Dashboard
+          </a>
+          <a href="{{ url_for('admin_customers') }}" class="nav-item {% if active_page == 'customers' %}active{% endif %}">
+            <span class="nav-icon">👥</span> Manage Customers
+          </a>
+          <a href="{{ url_for('admin_accounts') }}" class="nav-item {% if active_page == 'accounts' %}active{% endif %}">
+            <span class="nav-icon">💳</span> Manage Accounts
+          </a>
+          <a href="{{ url_for('admin_transactions') }}" class="nav-item {% if active_page == 'transactions' %}active{% endif %}">
+            <span class="nav-icon">💸</span> Manage Transactions
+          </a>
+          <a href="{{ url_for('admin_loans') }}" class="nav-item {% if active_page == 'loans' %}active{% endif %}">
+            <span class="nav-icon">📝</span> Manage Loans
+          </a>
+          <a href="{{ url_for('admin_branches') }}" class="nav-item {% if active_page == 'branches' %}active{% endif %}">
+            <span class="nav-icon">🏢</span> Manage Branches
+          </a>
+          <a href="{{ url_for('admin_employees') }}" class="nav-item {% if active_page == 'employees' %}active{% endif %}">
+            <span class="nav-icon">👔</span> Manage Employees
+          </a>
+
+          <div class="nav-section-title">System & Security</div>
+          <a href="{{ url_for('admin_reports') }}" class="nav-item {% if active_page == 'reports' %}active{% endif %}">
+            <span class="nav-icon">📈</span> Reports & Analytics
+          </a>
+          <a href="{{ url_for('admin_user_accounts') }}" class="nav-item {% if active_page == 'user_accounts' %}active{% endif %}">
+            <span class="nav-icon">🔐</span> User Accounts & Roles
+          </a>
+          <a href="{{ url_for('admin_audit_logs') }}" class="nav-item {% if active_page == 'audit_logs' %}active{% endif %}">
+            <span class="nav-icon">📋</span> Audit Logs
+          </a>
+          <a href="{{ url_for('admin_change_password') }}" class="nav-item {% if active_page == 'change_password' %}active{% endif %}">
+            <span class="nav-icon">🔑</span> Change Password
+          </a>
+          <a href="{{ url_for('logout') }}" class="nav-item" style="color: #f87171;">
+            <span class="nav-icon">🚪</span> Logout
+          </a>
+
+        {% else %}
+          <!-- USER (CUSTOMER) NAVIGATION -->
+          <div class="nav-section-title">My Banking</div>
+          <a href="{{ url_for('user_dashboard') }}" class="nav-item {% if active_page == 'dashboard' %}active{% endif %}">
+            <span class="nav-icon">📊</span> My Dashboard
+          </a>
+          <a href="{{ url_for('user_profile') }}" class="nav-item {% if active_page == 'profile' %}active{% endif %}">
+            <span class="nav-icon">👤</span> My Profile
+          </a>
+          <a href="{{ url_for('user_accounts') }}" class="nav-item {% if active_page == 'accounts' %}active{% endif %}">
+            <span class="nav-icon">💳</span> My Accounts
+          </a>
+          <a href="{{ url_for('user_transactions') }}" class="nav-item {% if active_page == 'transactions' %}active{% endif %}">
+            <span class="nav-icon">💸</span> My Transactions
+          </a>
+          <a href="{{ url_for('user_loans') }}" class="nav-item {% if active_page == 'loans' %}active{% endif %}">
+            <span class="nav-icon">📝</span> My Loans
+          </a>
+
+          <div class="nav-section-title">Account Security</div>
+          <a href="{{ url_for('user_change_password') }}" class="nav-item {% if active_page == 'change_password' %}active{% endif %}">
+            <span class="nav-icon">🔑</span> Change Password
+          </a>
+          <a href="{{ url_for('logout') }}" class="nav-item" style="color: #f87171;">
+            <span class="nav-icon">🚪</span> Logout
+          </a>
+        {% endif %}
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="user-profile-badge">
+          <div class="user-avatar">{{ session.get('username', 'U')[0].upper() }}</div>
+          <div class="user-info">
+            <div class="user-name">{{ session.get('display_name') or session.get('username') }}</div>
+            <div class="user-role">{{ session.get('role', 'USER').upper() }}</div>
+          </div>
+          <a href="{{ url_for('logout') }}" class="btn btn-secondary btn-sm" title="Sign out" style="padding: 0.35rem 0.6rem;">🚪</a>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Content Wrapper -->
+    <div class="main-wrapper">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button class="mobile-menu-btn" title="Toggle Navigation">☰</button>
+          <div class="breadcrumb-title">{% block page_title %}Bank Management System{% endblock %}</div>
+        </div>
+        <div class="topbar-right">
+          <span class="badge badge-success">● SYSTEM ONLINE</span>
+          <span style="font-size: 0.85rem; color: var(--text-muted); margin: 0 0.5rem;">
+            Signed in as <strong>{{ session.get('username') }}</strong> ({{ session.get('role').upper() }})
+          </span>
+          <a href="{{ url_for('logout') }}" class="btn btn-danger btn-sm">Logout</a>
+        </div>
+      </header>
+
+      <main class="content-body">
+        <!-- Flash Messages -->
+        {% with messages = get_flashed_messages(with_categories=true) %}
+          {% if messages %}
+            <div class="flash-messages" style="margin-bottom: 1.5rem;">
+              {% for category, message in messages %}
+                <div class="alert alert-{% if category == 'error' %}danger{% else %}{{ category }}{% endif %}">
+                  <span>{{ message }}</span>
+                  <button type="button" class="alert-close" title="Dismiss">&times;</button>
+                </div>
+              {% endfor %}
+            </div>
+          {% endif %}
+        {% endwith %}
+
+        {% block content %}{% endblock %}
+      </main>
+    </div>
+  </div>
+
+{% else %}
+  <!-- Unauthenticated Layout (Login / Register / Public) -->
+  <main class="auth-wrapper" style="min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 2rem 1rem; background: radial-gradient(circle at top right, #f1f5f9 0%, #e2e8f0 100%);">
+    <div style="width: 100%; max-width: {% block auth_card_width %}460px{% endblock %};">
+      <!-- Flash Messages for Unauthenticated pages -->
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+          <div class="flash-messages" style="margin-bottom: 1rem;">
+            {% for category, message in messages %}
+              <div class="alert alert-{% if category == 'error' %}danger{% else %}{{ category }}{% endif %}">
+                <span>{{ message }}</span>
+                <button type="button" class="alert-close" title="Dismiss">&times;</button>
+              </div>
+            {% endfor %}
+          </div>
+        {% endif %}
+      {% endwith %}
+
+      {% block auth_content %}{% endblock %}
+    </div>
+  </main>
+{% endif %}
+
+  <!-- Core JavaScript -->
+  <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>
+

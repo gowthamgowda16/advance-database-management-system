@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+
+{% block title %}My Transactions — Apex Bank{% endblock %}
+{% block page_title %}My Transaction History{% endblock %}
+
+{% block content %}
+<div style="background: var(--bg-surface); border: 1px solid var(--border-color); border-radius: var(--radius-lg); padding: 1.5rem; box-shadow: var(--shadow-sm);">
+  <!-- Filter & Search Bar -->
+  <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; margin-bottom: 1.5rem;">
+    <div style="display: flex; gap: 0.75rem; flex: 1; flex-wrap: wrap;">
+      <input type="text" data-table-search="user-txns-table" class="form-control" style="max-width: 350px;" placeholder="🔍 Filter by Txn ID, Account, Description...">
+      <form method="GET" action="{{ url_for('user_transactions') }}" style="display: flex; gap: 0.5rem; align-items: center;">
+        <select name="type" class="form-control" onchange="this.form.submit()" style="padding: 0.5rem 0.75rem;">
+          <option value="" {% if not filter_type %}selected{% endif %}>All Types</option>
+          <option value="Deposit" {% if filter_type == 'Deposit' %}selected{% endif %}>Deposits Only</option>
+          <option value="Withdrawal" {% if filter_type == 'Withdrawal' %}selected{% endif %}>Withdrawals Only</option>
+        </select>
+        {% if filter_type or selected_account_id %}
+          <a href="{{ url_for('user_transactions') }}" class="btn btn-secondary btn-sm">Clear Filter</a>
+        {% endif %}
+      </form>
+    </div>
+    <span class="badge badge-info">{{ transactions|length }} Total Transactions</span>
+  </div>
+
+  <!-- Transactions Table -->
+  <div style="overflow-x: auto;">
+    <table class="table" id="user-txns-table" style="width: 100%; border-collapse: collapse; font-size: 0.9rem;">
+      <thead>
+        <tr style="border-bottom: 2px solid var(--border-color); text-align: left; color: var(--text-muted); font-size: 0.8rem; text-transform: uppercase;">
+          <th style="padding: 0.75rem;">Txn ID</th>
+          <th style="padding: 0.75rem;">Account Number</th>
+          <th style="padding: 0.75rem;">Transaction Type</th>
+          <th style="padding: 0.75rem;">Amount</th>
+          <th style="padding: 0.75rem;">Timestamp</th>
+          <th style="padding: 0.75rem;">Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for txn in transactions %}
+        <tr style="border-bottom: 1px solid var(--border-color);">
+          <td style="padding: 0.75rem; font-weight: 700;">#{{ txn.transaction_id }}</td>
+          <td style="padding: 0.75rem; font-weight: 600; color: var(--navy-primary);">Account #{{ txn.account_id }}</td>
+          <td style="padding: 0.75rem;">
+            {% if txn.transaction_type|lower == 'deposit' %}
+              <span class="badge badge-success">+ DEPOSIT</span>
+            {% else %}
+              <span class="badge badge-danger">- WITHDRAWAL</span>
+            {% endif %}
+          </td>
+          <td style="padding: 0.75rem; font-weight: 700; color: {% if txn.transaction_type|lower == 'deposit' %}var(--success){% else %}var(--danger){% endif %}; font-size: 0.95rem;">
+            ₹{{ "{:,.2f}".format(txn.amount) }}
+          </td>
+          <td style="padding: 0.75rem; color: var(--text-muted); font-size: 0.85rem;">{{ txn.transaction_date }}</td>
+          <td style="padding: 0.75rem; color: var(--text-muted);">{{ txn.description or '—' }}</td>
+        </tr>
+        {% else %}
+        <tr>
+          <td colspan="6" class="empty-state">
+            <div class="empty-state-icon">💸</div>
+            <h3>No Transactions Found</h3>
+            <p>No transaction history was found for your registered accounts.</p>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
+

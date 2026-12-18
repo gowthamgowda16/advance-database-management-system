@@ -1,0 +1,99 @@
+{% extends "base.html" %}
+
+{% block title %}User Accounts & Roles{% endblock %}
+{% block page_title %}Security & Portal Access Management{% endblock %}
+
+{% block content %}
+<div style="background: var(--bg-surface); border: 1px solid var(--border-color); border-radius: var(--radius-lg); padding: 1.5rem; box-shadow: var(--shadow-sm);">
+  <!-- Top Bar -->
+  <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; margin-bottom: 1.5rem;">
+    <div style="flex: 1; max-width: 400px;">
+      <input type="text" data-table-search="auth-table" class="form-control" placeholder="🔍 Search by username, email, role, customer ID...">
+    </div>
+    <div>
+      <span class="badge badge-info">{{ accounts|length }} Total Portal Accounts</span>
+    </div>
+  </div>
+
+  <!-- Auth Accounts Table -->
+  <div style="overflow-x: auto;">
+    <table class="table" id="auth-table" style="width: 100%; border-collapse: collapse; font-size: 0.9rem;">
+      <thead>
+        <tr style="border-bottom: 2px solid var(--border-color); text-align: left; color: var(--text-muted); font-size: 0.8rem; text-transform: uppercase;">
+          <th style="padding: 0.75rem;">Auth ID</th>
+          <th style="padding: 0.75rem;">Username</th>
+          <th style="padding: 0.75rem;">Registered Email</th>
+          <th style="padding: 0.75rem;">Role</th>
+          <th style="padding: 0.75rem;">Linked Customer</th>
+          <th style="padding: 0.75rem;">Status</th>
+          <th style="padding: 0.75rem;">Last Login</th>
+          <th style="padding: 0.75rem; text-align: right;">Access Control</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for u in accounts %}
+        <tr style="border-bottom: 1px solid var(--border-color);">
+          <td style="padding: 0.75rem; font-weight: 700;">#{{ u.auth_id }}</td>
+          <td style="padding: 0.75rem; font-weight: 600; color: var(--navy-primary);">
+            {{ u.username }}
+            {% if u.auth_id == session.auth_id %}
+              <span class="badge badge-info" style="font-size: 0.7rem;">(You)</span>
+            {% endif %}
+          </td>
+          <td style="padding: 0.75rem; color: var(--text-muted);">{{ u.email }}</td>
+          <td style="padding: 0.75rem;">
+            {% if u.role|lower == 'admin' %}
+              <span class="badge badge-primary" style="background: var(--navy-dark); color: #fff;">👑 ADMIN</span>
+            {% else %}
+              <span class="badge badge-secondary">👤 USER</span>
+            {% endif %}
+          </td>
+          <td style="padding: 0.75rem;">
+            {% if u.customer_id %}
+              <a href="{{ url_for('admin_customer_detail', customer_id=u.customer_id) }}" style="color: var(--teal-primary); font-weight: 500;">
+                {{ u.customer_name or 'Customer #' ~ u.customer_id }}
+              </a>
+            {% else %}
+              <span style="color: var(--text-muted); font-size: 0.8rem;">None (Admin Account)</span>
+            {% endif %}
+          </td>
+          <td style="padding: 0.75rem;">
+            {% if u.is_active %}
+              <span class="badge badge-success">Active</span>
+            {% else %}
+              <span class="badge badge-danger">Disabled</span>
+            {% endif %}
+          </td>
+          <td style="padding: 0.75rem; color: var(--text-muted); font-size: 0.85rem;">
+            {{ u.last_login or 'Never' }}
+          </td>
+          <td style="padding: 0.75rem; text-align: right;">
+            {% if u.auth_id == session.auth_id %}
+              <span style="font-size: 0.75rem; color: var(--text-muted);">Current Session</span>
+            {% else %}
+              <form method="POST" action="{{ url_for('admin_user_account_toggle', auth_id=u.auth_id) }}" style="display: inline;">
+                <input type="hidden" name="csrf_token" value="{{ session.csrf_token }}">
+                {% if u.is_active %}
+                  <button type="submit" class="btn btn-danger btn-sm" onclick="return confirm('Deactivate account for {{ u.username }}?');">
+                    Deactivate
+                  </button>
+                {% else %}
+                  <button type="submit" class="btn btn-secondary btn-sm" onclick="return confirm('Reactivate account for {{ u.username }}?');">
+                    Activate
+                  </button>
+                {% endif %}
+              </form>
+            {% endif %}
+          </td>
+        </tr>
+        {% else %}
+        <tr>
+          <td colspan="8" class="empty-state">No authentication records found.</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
+

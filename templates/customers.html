@@ -1,0 +1,204 @@
+{% extends "base.html" %}
+
+{% block title %}Manage Customers{% endblock %}
+{% block page_title %}Customer Management{% endblock %}
+
+{% block content %}
+<div style="background: var(--bg-surface); border: 1px solid var(--border-color); border-radius: var(--radius-lg); padding: 1.5rem; box-shadow: var(--shadow-sm);">
+  <!-- Top bar: search & actions -->
+  <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; margin-bottom: 1.5rem;">
+    <div style="flex: 1; max-width: 400px; position: relative;">
+      <input type="text" data-table-search="customers-table" class="form-control" placeholder="🔍 Search customers by name, ID, email, or phone...">
+    </div>
+    <div style="display: flex; gap: 0.75rem;">
+      <button type="button" class="btn btn-primary" onclick="openModal('add-customer-modal')">
+        + Register Customer
+      </button>
+    </div>
+  </div>
+
+  <!-- Customers Table -->
+  <div style="overflow-x: auto;">
+    <table class="table" id="customers-table" style="width: 100%; border-collapse: collapse; font-size: 0.9rem;">
+      <thead>
+        <tr style="border-bottom: 2px solid var(--border-color); text-align: left; color: var(--text-muted); font-size: 0.8rem; text-transform: uppercase;">
+          <th style="padding: 0.75rem;">ID</th>
+          <th style="padding: 0.75rem;">Customer Name</th>
+          <th style="padding: 0.75rem;">Contact Info</th>
+          <th style="padding: 0.75rem;">City / Address</th>
+          <th style="padding: 0.75rem;">Date of Birth</th>
+          <th style="padding: 0.75rem;">Accounts</th>
+          <th style="padding: 0.75rem; text-align: right;">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for cust in customers %}
+        <tr style="border-bottom: 1px solid var(--border-color);">
+          <td style="padding: 0.75rem; font-weight: 600;">#{{ cust.customer_id }}</td>
+          <td style="padding: 0.75rem;">
+            <a href="{{ url_for('admin_customer_detail', customer_id=cust.customer_id) }}" style="color: var(--teal-primary); font-weight: 600;">
+              {{ cust.customer_name }}
+            </a>
+            {% if cust.has_auth %}
+              <span class="badge badge-info" style="font-size: 0.7rem; margin-left: 0.35rem;">Portal Active</span>
+            {% endif %}
+          </td>
+          <td style="padding: 0.75rem;">
+            <div>{{ cust.phone or 'No phone' }}</div>
+            <small style="color: var(--text-muted);">{{ cust.email or 'No email' }}</small>
+          </td>
+          <td style="padding: 0.75rem; color: var(--text-muted);">{{ cust.address or '—' }}</td>
+          <td style="padding: 0.75rem; color: var(--text-muted); font-size: 0.85rem;">{{ cust.date_of_birth or '—' }}</td>
+          <td style="padding: 0.75rem;">
+            <span class="badge badge-secondary">{{ cust.account_count or 0 }} Accounts</span>
+          </td>
+          <td style="padding: 0.75rem; text-align: right; white-space: nowrap;">
+            <a href="{{ url_for('admin_customer_detail', customer_id=cust.customer_id) }}" class="btn btn-secondary btn-sm" title="View customer profile and banking details">
+              View
+            </a>
+            <button type="button" class="btn btn-secondary btn-sm"
+                    data-id="{{ cust.customer_id }}"
+                    data-name="{{ cust.customer_name | default('', true) | e }}"
+                    data-email="{{ cust.email | default('', true) | e }}"
+                    data-phone="{{ cust.phone | default('', true) | e }}"
+                    data-address="{{ cust.address | default('', true) | e }}"
+                    data-dob="{{ cust.date_of_birth.strftime('%Y-%m-%d') if cust.date_of_birth and cust.date_of_birth.strftime is defined else (cust.date_of_birth or '') }}"
+                    onclick="openEditCustomerModal(this)">
+              Edit
+            </button>
+          </td>
+        </tr>
+        {% else %}
+        <tr>
+          <td colspan="7" class="empty-state">No customer records registered in BANK_DB.</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Modal: Add New Customer -->
+<div class="modal-overlay" id="add-customer-modal">
+  <div class="modal-box">
+    <div class="modal-header">
+      <h3 class="modal-title">Register New Customer</h3>
+      <button type="button" class="modal-close">&times;</button>
+    </div>
+    <form method="POST" action="{{ url_for('admin_customer_add') }}">
+      <input type="hidden" name="csrf_token" value="{{ session.csrf_token }}">
+      <div class="modal-body">
+        <div class="form-group" style="margin-bottom: 1rem;">
+          <label class="form-label">Full Name *</label>
+          <input type="text" name="customer_name" class="form-control" required placeholder="Full Name" maxlength="40">
+        </div>
+        <div class="form-group" style="margin-bottom: 1rem;">
+          <label class="form-label">Email Address *</label>
+          <input type="email" name="email" class="form-control" required placeholder="client@example.com" maxlength="100">
+        </div>
+        <div class="form-group" style="margin-bottom: 1rem;">
+          <label class="form-label">Phone Number *</label>
+          <input type="tel" name="phone" class="form-control" required placeholder="10-digit phone" maxlength="15">
+        </div>
+        <div class="form-group" style="margin-bottom: 1rem;">
+          <label class="form-label">Residential Address</label>
+          <input type="text" name="address" class="form-control" placeholder="Street, City" maxlength="150">
+        </div>
+        <div class="form-group" style="margin-bottom: 1rem;">
+          <label class="form-label">Date of Birth</label>
+          <input type="date" name="date_of_birth" class="form-control">
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" onclick="closeModal('add-customer-modal')">Cancel</button>
+        <button type="submit" class="btn btn-primary">Save Customer</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Modal: Edit Customer -->
+<div class="modal-overlay" id="edit-customer-modal">
+  <div class="modal-box">
+    <div class="modal-header">
+      <h3 class="modal-title">Edit Customer Information</h3>
+      <button type="button" class="modal-close">&times;</button>
+    </div>
+    <form method="POST" id="edit-customer-form" action="">
+      <input type="hidden" name="csrf_token" value="{{ session.csrf_token }}">
+      <div class="modal-body">
+        <div class="form-group" style="margin-bottom: 1rem;">
+          <label class="form-label">Customer ID</label>
+          <input type="text" id="edit-cust-id-display" class="form-control" readonly disabled>
+        </div>
+        <div class="form-group" style="margin-bottom: 1rem;">
+          <label class="form-label">Full Name *</label>
+          <input type="text" id="edit-customer-name" name="customer_name" class="form-control" required maxlength="40">
+        </div>
+        <div class="form-group" style="margin-bottom: 1rem;">
+          <label class="form-label">Email Address</label>
+          <input type="email" id="edit-email" name="email" class="form-control" maxlength="100">
+        </div>
+        <div class="form-group" style="margin-bottom: 1rem;">
+          <label class="form-label">Phone Number</label>
+          <input type="tel" id="edit-phone" name="phone" class="form-control" maxlength="15">
+        </div>
+        <div class="form-group" style="margin-bottom: 1rem;">
+          <label class="form-label">Address</label>
+          <input type="text" id="edit-address" name="address" class="form-control" maxlength="150">
+        </div>
+        <div class="form-group" style="margin-bottom: 1rem;">
+          <label class="form-label">Date of Birth</label>
+          <input type="date" id="edit-dob" name="date_of_birth" class="form-control">
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" onclick="closeModal('edit-customer-modal')">Cancel</button>
+        <button type="submit" class="btn btn-primary">Update Details</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function openEditCustomerModal(btn) {
+  if (!btn) return;
+  let id, name, email, phone, address, dob;
+  if (btn.getAttribute) {
+    id = btn.getAttribute('data-id');
+    name = btn.getAttribute('data-name') || '';
+    email = btn.getAttribute('data-email') || '';
+    phone = btn.getAttribute('data-phone') || '';
+    address = btn.getAttribute('data-address') || '';
+    dob = btn.getAttribute('data-dob') || '';
+  } else {
+    // In case object is passed
+    id = btn.customer_id;
+    name = btn.customer_name || '';
+    email = btn.email || '';
+    phone = btn.phone || '';
+    address = btn.address || '';
+    dob = btn.date_of_birth || '';
+  }
+
+  document.getElementById('edit-cust-id-display').value = '#' + id;
+  document.getElementById('edit-customer-name').value = name;
+  document.getElementById('edit-email').value = email;
+  document.getElementById('edit-phone').value = phone;
+  document.getElementById('edit-address').value = address;
+  document.getElementById('edit-dob').value = dob;
+
+  const form = document.getElementById('edit-customer-form');
+  form.action = `/admin/customers/edit/${id}`;
+  openModal('edit-customer-modal');
+}
+
+// Fallback for legacy calls
+function openEditModal(cust) {
+  openEditCustomerModal(cust);
+}
+</script>
+{% endblock %}
+
